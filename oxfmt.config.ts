@@ -1,5 +1,5 @@
 import { defineConfig } from 'oxfmt';
-import fmt from '@mengtaoxin/oxc-config/fmt';
+import fmt from '@smtsh/oxc-config/fmt';
 
 export default defineConfig({
   ...fmt,

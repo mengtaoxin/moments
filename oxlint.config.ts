@@ -1,5 +1,5 @@
 import { defineConfig } from 'oxlint';
-import react from '@mengtaoxin/oxc-config/react';
+import react from '@smtsh/oxc-config/react';
 
 export default defineConfig({
   extends: [react],
