@@ -19,7 +19,7 @@
   --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.04);
 }
 
-[data-theme='dark'] {
+[data-theme="dark"] {
   --ifm-color-primary: #ededed;
   --ifm-color-primary-dark: #e5e5e5;
   --ifm-color-primary-darker: #d4d4d4;

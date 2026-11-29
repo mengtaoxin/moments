@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import styles from './styles.module.css';
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import styles from "./styles.module.css";
 
 export type GalleryImage = {
   src: string;
@@ -14,7 +14,7 @@ type ImageGalleryProps = {
 const NO_IMAGES: GalleryImage[] = [];
 
 function padIndex(n: number): string {
-  return String(n).padStart(2, '0');
+  return String(n).padStart(2, "0");
 }
 
 export default function ImageGallery({ images = NO_IMAGES }: ImageGalleryProps): ReactNode {
@@ -38,22 +38,22 @@ export default function ImageGallery({ images = NO_IMAGES }: ImageGalleryProps):
     }
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === "Escape") {
         close();
-      } else if (event.key === 'ArrowLeft') {
+      } else if (event.key === "ArrowLeft") {
         showPrev();
-      } else if (event.key === 'ArrowRight') {
+      } else if (event.key === "ArrowRight") {
         showNext();
       }
     };
 
     const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', onKeyDown);
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKeyDown);
 
     return () => {
       document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener("keydown", onKeyDown);
     };
   }, [isOpen, close, showPrev, showNext]);
 
@@ -76,7 +76,7 @@ export default function ImageGallery({ images = NO_IMAGES }: ImageGalleryProps):
                 <img
                   className={styles.image}
                   src={image.src}
-                  alt={image.alt || image.caption || ''}
+                  alt={image.alt || image.caption || ""}
                   loading="lazy"
                   decoding="async"
                 />
@@ -95,7 +95,7 @@ export default function ImageGallery({ images = NO_IMAGES }: ImageGalleryProps):
           className={styles.lightbox}
           role="dialog"
           aria-modal="true"
-          aria-label={active.caption || active.alt || '图片预览'}
+          aria-label={active.caption || active.alt || "图片预览"}
           onClick={close}
         >
           <button type="button" className={styles.close} onClick={close} aria-label="关闭">
@@ -133,7 +133,7 @@ export default function ImageGallery({ images = NO_IMAGES }: ImageGalleryProps):
             <img
               className={styles.lightboxImage}
               src={active.src}
-              alt={active.alt || active.caption || ''}
+              alt={active.alt || active.caption || ""}
             />
             {active.caption && activeIndex !== null ? (
               <figcaption className={styles.lightboxCaption}>

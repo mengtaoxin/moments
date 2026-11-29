@@ -1,5 +1,5 @@
-import type { LoadContext, Plugin } from '@docusaurus/types';
-import type { BlogContent } from '@docusaurus/plugin-content-blog';
+import type { LoadContext, Plugin } from "@docusaurus/types";
+import type { BlogContent } from "@docusaurus/plugin-content-blog";
 
 export type HomepageBlogPost = {
   title: string;
@@ -13,9 +13,9 @@ type HomepageBlogPluginData = {
 
 export default function homepageBlogPlugin(_context: LoadContext): Plugin<null> {
   return {
-    name: 'homepage-blog',
-    async allContentLoaded({ allContent, actions }) {
-      const blogContent = allContent['docusaurus-plugin-content-blog']?.default as
+    name: "homepage-blog",
+    allContentLoaded({ allContent, actions }) {
+      const blogContent = allContent["docusaurus-plugin-content-blog"]?.default as
         | BlogContent
         | undefined;
       const posts: HomepageBlogPost[] = (blogContent?.blogPosts ?? [])
