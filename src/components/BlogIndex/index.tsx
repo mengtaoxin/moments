@@ -1,7 +1,7 @@
-import { useState, type ReactNode } from 'react';
-import clsx from 'clsx';
-import { usePluginData } from '@docusaurus/useGlobalData';
-import BlogTitleList, { type BlogListItem } from '@site/src/components/BlogTitleList';
+import { useState, type ReactNode } from "react";
+import clsx from "clsx";
+import { usePluginData } from "@docusaurus/useGlobalData";
+import BlogTitleList, { type BlogListItem } from "@site/src/components/BlogTitleList";
 
 const POSTS_PER_PAGE = 10;
 
@@ -10,7 +10,7 @@ type HomepageBlogData = {
 };
 
 export default function BlogIndex(): ReactNode {
-  const { posts } = usePluginData('homepage-blog') as HomepageBlogData;
+  const { posts } = usePluginData("homepage-blog") as HomepageBlogData;
   const [page, setPage] = useState(1);
   const totalPages = Math.max(1, Math.ceil(posts.length / POSTS_PER_PAGE));
   const currentPage = Math.min(page, totalPages);
@@ -34,7 +34,7 @@ export default function BlogIndex(): ReactNode {
           {currentPage < totalPages && (
             <button
               type="button"
-              className={clsx('pagination-nav__link', 'pagination-nav__link--next')}
+              className={clsx("pagination-nav__link", "pagination-nav__link--next")}
               onClick={() => setPage(currentPage + 1)}
             >
               <div className="pagination-nav__label">Older entries</div>
