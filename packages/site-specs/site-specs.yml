@@ -1,5 +1,6 @@
 title: Moments
 icon: ./icon.png
+home-page: "/contents/home-page.mdx"
 header:
   - label: Pages
     url: /pages

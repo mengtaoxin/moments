@@ -41,6 +41,11 @@ export interface SiteSpecs {
   title: string;
   /** Relative path to the source icon within the package (e.g. `./icon.png`). */
   icon: string;
+  /**
+   * Homepage MDX/MD path under `packages/` (e.g. `/contents/home-page.mdx`).
+   * Leading slash is optional; resolved from the packages workspace root.
+   */
+  homePage: string;
   header: SiteHeaderItem[];
   typography: Typography;
 }

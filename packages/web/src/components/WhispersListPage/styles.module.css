@@ -1,4 +1,5 @@
 .page {
+  --whispers-content-max: 40rem;
   --whispers-title-weight: 500;
   --whispers-title-tracking: 0.02em;
   --whispers-title-gap: 0.35rem;
@@ -12,6 +13,9 @@
   --whispers-date-gap: 0.65rem;
   --whispers-empty-max: 28rem;
   --whispers-paginator-offset: 2rem;
+  width: 100%;
+  max-width: var(--whispers-content-max);
+  margin-inline: auto;
 }
 
 .title {

@@ -7,7 +7,7 @@ Moments is a personal Docusaurus site (notes, pages, images) as an npm workspace
 ## Core rules
 
 - Keep package boundaries: MDX imports `@moments/shared` stubs; real UI is in `packages/web` (aliased at build). Do not put real components in `packages/shared`.
-- Title, source icon, header nav, and typography tokens are defined only in `@moments/site-specs` (`site-specs.yml` + `icon.png`). `packages/web` consumes those specs and derives multi-size icons, typography CSS, and CJK spacing at start/build; do not hand-edit title/navbar, keep a second icon set, or hardcode a second global typography source in web.
+- Title, source icon, header nav, homepage MDX path, and typography tokens are defined only in `@moments/site-specs` (`site-specs.yml` + `icon.png`). `packages/web` consumes those specs and derives multi-size icons, typography CSS, and CJK spacing at start/build; do not hand-edit title/navbar, keep a second icon set, or hardcode a second global typography source in web.
 - Use root npm scripts. Node `>=24`.
 - After code edits, run `npm run verify`. Prefer `npm run format` / `npm run lint:fix` over hand-editing style.
 - Site serves under `baseUrl: /moments/` — keep paths consistent with that.
@@ -16,9 +16,9 @@ Moments is a personal Docusaurus site (notes, pages, images) as an npm workspace
 
 - `README.md` — overview and live URL
 - `package.json` — scripts and Node engine
-- `packages/site-specs/site-specs.yml` — sole title / header / typography definitions
+- `packages/site-specs/site-specs.yml` — sole title / header / home-page / typography definitions
 - `packages/site-specs/icon.png` — sole source favicon / PWA / OG icon
-- `packages/web/docusaurus.config.ts` — routes, content paths, baseUrl; title/navbar from site-specs; CJK spacing remark plugin
+- `packages/web/docusaurus.config.ts` — routes, content paths, baseUrl; title/navbar/home-page from site-specs; CJK spacing remark plugin
 
 ## When you need to
 
@@ -26,8 +26,8 @@ Moments is a personal Docusaurus site (notes, pages, images) as an npm workspace
 - **Blog post**: edit under `packages/contents/blogs/<year>/<slug>/`
 - **Docs page**: edit under `packages/contents/pages/`
 - **Whisper**: edit under `packages/contents/whispers/<year>/<YYYYMMDDHHmmss>/` (`date` front matter required; list routes `/whispers`, `/whispers/page/N`; no detail route or Whispers feed)
-- **Site title / header / icon / typography**: edit `packages/site-specs/` (`site-specs.yml`, `icon.png`)
+- **Site title / header / icon / typography / home-page path**: edit `packages/site-specs/` (`site-specs.yml`, `icon.png`); homepage body is the MD/MDX file named by `home-page` (under `packages/`, e.g. `packages/contents/home-page.mdx`)
 - **UI/theme/plugins**: `packages/web/src/`
 - **MDX contracts/types**: stubs/types in `packages/shared/src/`; implementations in `packages/web`
-- **Site routes / baseUrl / feeds wiring**: `packages/web/docusaurus.config.ts` (title/navbar still from site-specs; blogs RSS/Atom only — no Whispers feed)
+- **Site routes / baseUrl / feeds wiring**: `packages/web/docusaurus.config.ts` (title/navbar/home-page still from site-specs; blogs RSS/Atom only — no Whispers feed)
 - **Finish a change**: `npm run verify`

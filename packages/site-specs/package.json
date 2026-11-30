@@ -2,7 +2,7 @@
   "name": "@moments/site-specs",
   "version": "0.0.0",
   "private": true,
-  "description": "Site title, icon, header, and typography specs for Moments",
+  "description": "Site title, icon, header, home-page, and typography specs for Moments",
   "type": "module",
   "exports": {
     ".": {

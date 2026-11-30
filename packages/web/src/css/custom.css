@@ -25,6 +25,11 @@
   font-size: var(--moments-navbar-link-size);
 }
 
+/* Hide Docusaurus external-link arrow on navbar items (Github, X, Steam, Rss). */
+.navbar__link [class^="iconExternalLink"] {
+  display: none;
+}
+
 [data-theme="dark"] {
   --ifm-color-primary: #ededed;
   --ifm-color-primary-dark: #e5e5e5;

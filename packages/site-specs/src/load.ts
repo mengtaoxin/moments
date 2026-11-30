@@ -113,12 +113,23 @@ function parseTypography(value: unknown): Typography {
   };
 }
 
+function parseHomePage(value: unknown): string {
+  if (typeof value !== "string" || value.length === 0) {
+    throw new Error("site-specs.yml home-page must be a non-empty string");
+  }
+  if (!/\.mdx?$/i.test(value)) {
+    throw new Error('site-specs.yml home-page must end with ".md" or ".mdx"');
+  }
+  return value;
+}
+
 function parseSiteSpecs(value: unknown): SiteSpecs {
   if (!isRecord(value)) {
     throw new Error("site-specs.yml must be a mapping");
   }
 
   const { title, icon, header, typography } = value;
+  const homePage = value["home-page"];
   if (typeof title !== "string" || title.length === 0) {
     throw new Error("site-specs.yml title must be a non-empty string");
   }
@@ -132,6 +143,7 @@ function parseSiteSpecs(value: unknown): SiteSpecs {
   return {
     title,
     icon,
+    homePage: parseHomePage(homePage),
     header: header.map(parseHeaderItem),
     typography: parseTypography(typography),
   };

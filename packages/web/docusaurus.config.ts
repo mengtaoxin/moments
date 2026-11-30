@@ -107,7 +107,7 @@ const config: Config = {
   ],
 
   plugins: [
-    "./src/plugins/homepage-blog.ts",
+    "./src/plugins/homepage.ts",
     "./src/plugins/shared-alias.ts",
     "./src/plugins/whispers.ts",
   ],

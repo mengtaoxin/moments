@@ -6,5 +6,11 @@ export type {
   TypographyFamily,
   TypographyRole,
 } from "./types";
-export { siteIconPath, siteSpecsPackageRoot, siteSpecsYamlPath } from "./paths";
+export {
+  packagesWorkspaceRoot,
+  resolveHomePagePath,
+  siteIconPath,
+  siteSpecsPackageRoot,
+  siteSpecsYamlPath,
+} from "./paths";
 export { loadSiteSpecs } from "./load";
