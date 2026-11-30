@@ -20,8 +20,8 @@ header:
   - label: Steam
     url: https://steamcommunity.com/id/mengtaoxin/
     position: right
-  - label: Rss
-    url: https://mengtaoxin.com/rss
+  - label: RSS
+    url: https://mengtaoxin.github.io/moments/blog/rss.xml
     position: right
 
 # Site typography design tokens (system fonts only; Latin → Chinese → Japanese).
