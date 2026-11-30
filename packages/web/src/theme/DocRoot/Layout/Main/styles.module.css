@@ -1,0 +1,9 @@
+.docMainContainer {
+  display: flex;
+  width: 100%;
+}
+
+.docItemWrapper {
+  width: 100%;
+  max-width: none !important;
+}

@@ -10,12 +10,10 @@ export default function Home(): ReactNode {
   return (
     <Layout title={siteConfig.title} description={siteConfig.tagline}>
       <main className="container margin-vert--lg">
-        <div className="row">
-          <div className="col col--9 col--offset-1 markdown">
-            <MDXContent>
-              <HomePageContent />
-            </MDXContent>
-          </div>
+        <div className="moments-content markdown">
+          <MDXContent>
+            <HomePageContent />
+          </MDXContent>
         </div>
       </main>
     </Layout>

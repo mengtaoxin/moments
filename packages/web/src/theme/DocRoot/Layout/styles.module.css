@@ -1,0 +1,36 @@
+.docsWrapper {
+  display: flex;
+  flex: 1 0 auto;
+}
+
+.docRoot {
+  display: flex;
+  width: 100%;
+}
+
+/*
+ * Desktop: sidebar is out of flow (see :global rule) so the reading column
+ * can center on the full viewport like blog. When sidebar + gap + column
+ * cannot fit, min-width forces horizontal scroll instead of shifting content.
+ */
+@media (min-width: 997px) {
+  .docsWrapper {
+    overflow-x: auto;
+  }
+
+  .docRoot {
+    position: relative;
+    min-width: calc(
+      2 * (var(--doc-sidebar-width) + var(--moments-docs-sidebar-gap)) +
+        var(--moments-content-width)
+    );
+  }
+
+  .docRoot :global(.theme-doc-sidebar-container) {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    z-index: 2;
+  }
+}

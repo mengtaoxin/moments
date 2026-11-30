@@ -58,40 +58,42 @@ export default function WhispersListPage({ metadata, items }: WhispersListPagePr
 
   return (
     <Layout title={metadata.whispersTitle} description={metadata.whispersDescription}>
-      <main className={clsx("container", "margin-vert--lg", styles.page)}>
-        <header>
-          <h1 className={styles.title}>{metadata.whispersTitle}</h1>
-          <p className={styles.lede}>{metadata.whispersDescription}</p>
-        </header>
+      <main className={clsx("container", "margin-vert--lg")}>
+        <div className={clsx("moments-content", styles.page)}>
+          <header>
+            <h1 className={styles.title}>{metadata.whispersTitle}</h1>
+            <p className={styles.lede}>{metadata.whispersDescription}</p>
+          </header>
 
-        {isEmpty ? (
-          <p className={styles.empty}>
-            No whispers yet. Short notes will appear here as a timeline.
-          </p>
-        ) : (
-          <ol className={styles.timeline}>
-            {items.map(({ content: Content }) => {
-              const { date, anchorId } = Content.metadata;
-              return (
-                <li key={anchorId} id={anchorId} className={styles.item}>
-                  <div className={styles.dateRow}>
-                    <time className={styles.date} dateTime={dateTimeValue(date)}>
-                      {date}
-                    </time>
-                    <a className={styles.anchor} href={`#${anchorId}`} title="Permalink">
-                      #{anchorId}
-                    </a>
-                  </div>
-                  <div className={clsx("markdown", styles.body)}>
-                    <Content />
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        )}
+          {isEmpty ? (
+            <p className={styles.empty}>
+              No whispers yet. Short notes will appear here as a timeline.
+            </p>
+          ) : (
+            <ol className={styles.timeline}>
+              {items.map(({ content: Content }) => {
+                const { date, anchorId } = Content.metadata;
+                return (
+                  <li key={anchorId} id={anchorId} className={styles.item}>
+                    <div className={styles.dateRow}>
+                      <time className={styles.date} dateTime={dateTimeValue(date)}>
+                        {date}
+                      </time>
+                      <a className={styles.anchor} href={`#${anchorId}`} title="Permalink">
+                        #{anchorId}
+                      </a>
+                    </div>
+                    <div className={clsx("markdown", styles.body)}>
+                      <Content />
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
 
-        <WhispersPaginator metadata={metadata} />
+          <WhispersPaginator metadata={metadata} />
+        </div>
       </main>
     </Layout>
   );

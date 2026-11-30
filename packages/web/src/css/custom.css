@@ -19,6 +19,23 @@
 
   /* Navbar menu links (brand title stays at base size). */
   --moments-navbar-link-size: 0.875rem;
+
+  /* Shared reading column for home / blog / whispers / docs prose. */
+  --moments-content-width: 40rem;
+  /* Gap between docs sidebar and the viewport-centered reading column. */
+  --moments-docs-sidebar-gap: 1.25rem;
+
+  /* Shared scrollbar: thin, quiet, theme-matched (all scrollable surfaces). */
+  --moments-scrollbar-size: 5px;
+  --moments-scrollbar-track: transparent;
+  --moments-scrollbar-thumb: rgba(23, 23, 23, 0.22);
+  --moments-scrollbar-thumb-hover: rgba(23, 23, 23, 0.38);
+}
+
+.moments-content {
+  width: 100%;
+  max-width: var(--moments-content-width);
+  margin-inline: auto;
 }
 
 .navbar__link {
@@ -46,6 +63,37 @@
   --ifm-font-color-base: #ededed;
 
   --docusaurus-highlighted-code-line-bg: rgba(255, 255, 255, 0.08);
+
+  --moments-scrollbar-thumb: rgba(237, 237, 237, 0.22);
+  --moments-scrollbar-thumb-hover: rgba(237, 237, 237, 0.38);
+}
+
+/* One scrollbar style for page, sidebar, code blocks, and any overflow. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--moments-scrollbar-thumb) var(--moments-scrollbar-track);
+}
+
+*::-webkit-scrollbar {
+  width: var(--moments-scrollbar-size);
+  height: var(--moments-scrollbar-size);
+}
+
+*::-webkit-scrollbar-track {
+  background: var(--moments-scrollbar-track);
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: var(--moments-scrollbar-thumb);
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--moments-scrollbar-thumb-hover);
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
 }
 
 /* Blog post detail page */
