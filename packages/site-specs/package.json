@@ -1,0 +1,26 @@
+{
+  "name": "@moments/site-specs",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Site title, icon, header, and typography specs for Moments",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./site-specs.yml": "./site-specs.yml",
+    "./icon.png": "./icon.png"
+  },
+  "scripts": {
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "js-yaml": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^24.10.1",
+    "typescript": "^7.0.2"
+  }
+}

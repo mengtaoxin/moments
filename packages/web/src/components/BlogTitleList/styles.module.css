@@ -1,0 +1,42 @@
+.list {
+  --blog-list-gap: 1.25rem;
+  --blog-list-padding-block: 0.65rem;
+  --blog-list-title-size: 0.95rem;
+  --blog-list-title-weight: 400;
+  --blog-list-date-size: 0.8rem;
+
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.link {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--blog-list-gap);
+  padding: var(--blog-list-padding-block) 0;
+  border-bottom: 1px solid var(--ifm-color-emphasis-200);
+  color: var(--ifm-font-color-base);
+  font-size: var(--blog-list-title-size);
+  font-weight: var(--blog-list-title-weight);
+  text-decoration: none;
+}
+
+.title {
+  min-width: 0;
+}
+
+.date {
+  flex-shrink: 0;
+  color: var(--ifm-color-emphasis-600);
+  font-size: var(--blog-list-date-size);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.link:hover {
+  color: var(--ifm-color-primary);
+  text-decoration: none;
+}

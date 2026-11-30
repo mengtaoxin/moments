@@ -1,0 +1,13 @@
+# Tech stack
+
+| Layer                      | Choice                                              |
+| -------------------------- | --------------------------------------------------- |
+| Runtime                    | Node `>=24`                                         |
+| Package manager / monorepo | npm workspaces (`packages/*`)                       |
+| Site framework             | Docusaurus 3 (classic preset, `@docusaurus/faster`) |
+| UI                         | React 19, MDX                                       |
+| Language                   | TypeScript                                          |
+| Lint / format              | oxlint + oxfmt (`@smtsh/oxc-config`)                |
+| Hosting                    | GitHub Pages (`baseUrl: /moments/`)                 |
+
+Content packages depend on `@moments/shared` for MDX component contracts. The web package supplies the runtime implementations via a Webpack alias at build time.

@@ -80,7 +80,7 @@ jobs:
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: build
+          path: packages/web/build
 
   deploy:
     needs: build

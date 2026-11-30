@@ -58,16 +58,33 @@ id_ed25519.*
 # -----------------------------------------------------------------------------
 # Node / npm
 # -----------------------------------------------------------------------------
-/node_modules
+node_modules
 
 # -----------------------------------------------------------------------------
 # Docusaurus
 # -----------------------------------------------------------------------------
 /build
+packages/web/build
 .docusaurus
+packages/web/.docusaurus
 .cache-loader
+packages/web/.cache-loader
+
+# Derived from packages/site-specs/icon.png (see generate-site-icons)
+packages/web/static/img/favicon.ico
+packages/web/static/img/favicon-16x16.png
+packages/web/static/img/favicon-32x32.png
+packages/web/static/img/apple-touch-icon.png
+packages/web/static/img/icon-192.png
+packages/web/static/img/icon-512.png
+packages/web/static/img/icon-1024.png
+
+# Derived from packages/site-specs typography (see generate-typography-css)
+packages/web/src/css/generated-typography.css
 
 # -----------------------------------------------------------------------------
 # TypeScript
 # -----------------------------------------------------------------------------
 *.tsbuildinfo
+
+.local

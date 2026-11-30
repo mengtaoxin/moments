@@ -1,0 +1,114 @@
+.page {
+  --whispers-title-weight: 500;
+  --whispers-title-tracking: 0.02em;
+  --whispers-title-gap: 0.35rem;
+  --whispers-lede-size: 0.95rem;
+  --whispers-lede-leading: 1.6;
+  --whispers-lede-gap: 1.75rem;
+  --whispers-item-gap: 1.75rem;
+  --whispers-item-padding: 0 0 1.75rem 1.15rem;
+  --whispers-rail-width: 2px;
+  --whispers-date-size: 0.85rem;
+  --whispers-date-gap: 0.65rem;
+  --whispers-empty-max: 28rem;
+  --whispers-paginator-offset: 2rem;
+}
+
+.title {
+  margin: 0 0 var(--whispers-title-gap);
+  font-weight: var(--whispers-title-weight);
+  letter-spacing: var(--whispers-title-tracking);
+}
+
+.lede {
+  margin: 0 0 var(--whispers-lede-gap);
+  max-width: var(--whispers-empty-max);
+  color: var(--ifm-color-emphasis-600);
+  font-size: var(--whispers-lede-size);
+  line-height: var(--whispers-lede-leading);
+}
+
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.item {
+  position: relative;
+  margin: 0 0 var(--whispers-item-gap);
+  padding: var(--whispers-item-padding);
+  border-left: var(--whispers-rail-width) solid var(--ifm-color-emphasis-200);
+}
+
+.item:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+.dateRow {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0 0 var(--whispers-date-gap);
+}
+
+.date {
+  color: var(--ifm-color-emphasis-600);
+  font-size: var(--whispers-date-size);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+
+.anchor {
+  color: var(--ifm-color-emphasis-500);
+  font-size: var(--whispers-date-size);
+  text-decoration: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.item:hover .anchor,
+.item:focus-within .anchor,
+.anchor:focus-visible {
+  opacity: 1;
+}
+
+.anchor:hover,
+.anchor:focus-visible {
+  color: var(--ifm-color-primary);
+  text-decoration: none;
+}
+
+.body > :first-child {
+  margin-top: 0;
+}
+
+.body > :last-child {
+  margin-bottom: 0;
+}
+
+.empty {
+  margin: 0;
+  max-width: var(--whispers-empty-max);
+  color: var(--ifm-color-emphasis-600);
+  font-size: var(--whispers-lede-size);
+  line-height: var(--whispers-lede-leading);
+}
+
+.paginator {
+  margin-top: var(--whispers-paginator-offset);
+}
+
+@media (max-width: 576px) {
+  .page {
+    --whispers-item-padding: 0 0 1.35rem 0.9rem;
+    --whispers-item-gap: 1.35rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anchor {
+    transition: none;
+  }
+}
