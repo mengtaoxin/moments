@@ -2,8 +2,8 @@ name: Deploy to GitHub Pages
 
 on:
   schedule:
-    # Every day 00:00 Beijing time (UTC+8) = 16:00 UTC
-    - cron: "0 16 * * *"
+    # Every 4 hours (00:00, 04:00, 08:00, 12:00, 16:00, 20:00 UTC)
+    - cron: "0 */4 * * *"
   workflow_dispatch:
 
 concurrency:
@@ -23,37 +23,16 @@ jobs:
     outputs:
       should_deploy: ${{ steps.check.outputs.should_deploy }}
     steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
       - name: Skip when nothing changed since the last deploy
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
           CURRENT_SHA: ${{ github.sha }}
           REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-
-          mapfile -t ids < <(gh api --jq '.[].id' "/repos/${REPO}/deployments?environment=github-pages&per_page=30")
-
-          for id in "${ids[@]}"; do
-            [ -z "$id" ] && continue
-            success_count=$(gh api --jq '[.[] | select(.state == "success")] | length' "/repos/${REPO}/deployments/${id}/statuses")
-            if [ "$success_count" = "0" ]; then
-              continue
-            fi
-
-            deployed_sha=$(gh api --jq '.sha' "/repos/${REPO}/deployments/${id}")
-            if [ "$deployed_sha" = "$CURRENT_SHA" ]; then
-              echo "should_deploy=false" >> "$GITHUB_OUTPUT"
-              echo "No updates since last successful deployment (${CURRENT_SHA}). Skipping."
-            else
-              echo "should_deploy=true" >> "$GITHUB_OUTPUT"
-              echo "Repository updated since last deployment (${deployed_sha} -> ${CURRENT_SHA})."
-            fi
-            exit 0
-          done
-
-          echo "should_deploy=true" >> "$GITHUB_OUTPUT"
-          echo "No successful GitHub Pages deployment found. Deploying."
+        run: bash .github/scripts/should-deploy-pages.sh
 
   build:
     needs: check
