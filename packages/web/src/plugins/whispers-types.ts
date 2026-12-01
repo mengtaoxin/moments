@@ -5,7 +5,7 @@ export type WhisperMetadata = {
   date: string;
   /** Milliseconds since epoch for sorting (parsed as UTC of the wall-time fields). */
   dateMs: number;
-  /** Directory timestamp `YYYYMMDDHHmmss`; also used as `#` anchor id. */
+  /** Directory timestamp `YYYYMMDD-hhmmss`; also used as `#` anchor id. */
   timestamp: string;
   year: string;
   /** Aliased `@site/...` path used by mdx-loader / route modules. */
@@ -14,6 +14,7 @@ export type WhisperMetadata = {
   anchorId: string;
 };
 
+/** Pagination metadata for one `/whispers` list page (aligned with shared `WhispersPageMetadata`). */
 export type WhisperListPageMetadata = {
   permalink: string;
   page: number;
@@ -22,8 +23,11 @@ export type WhisperListPageMetadata = {
   totalCount: number;
   previousPage?: string;
   nextPage?: string;
-  whispersTitle: string;
-  whispersDescription: string;
+};
+
+/** Route `content` module metadata for `whispers/index.mdx` (created via `createData`). */
+export type WhispersIndexMetadata = {
+  source: string;
 };
 
 export type WhisperContent = {
@@ -33,4 +37,6 @@ export type WhisperContent = {
 
 export type WhispersPluginContent = {
   whispers: WhisperContent[];
+  /** Aliased site path of the author shell `index.mdx` / `index.md`, if present. */
+  indexSource: string | null;
 };

@@ -15,6 +15,7 @@ import remarkCjkSpacing from "../remark/remark-cjk-spacing";
 import type {
   WhisperContent,
   WhisperListPageMetadata,
+  WhispersIndexMetadata,
   WhispersPluginContent,
 } from "./whispers-types";
 
@@ -22,6 +23,7 @@ export type {
   WhisperContent,
   WhisperListPageMetadata,
   WhisperMetadata,
+  WhispersIndexMetadata,
   WhispersPluginContent,
 } from "./whispers-types";
 
@@ -29,11 +31,13 @@ const PLUGIN_NAME = "whispers-content-plugin";
 const POSTS_PER_PAGE = 20;
 const ROUTE_BASE_PATH = "whispers";
 const PAGE_BASE_PATH = "page";
+/** Author shell at content root — not a whisper entry. Prefer `.mdx`. */
+const INDEX_CANDIDATES = ["index.mdx", "index.md"] as const;
 
 /** Front matter `date` must be exactly this shape (local wall time, no timezone). */
 const DATE_FRONT_MATTER_RE = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/;
-/** Relative path: `{year}/{YYYYMMDDHHmmss}/index.md(x)`. */
-const WHISPER_PATH_RE = /^(?<year>\d{4})\/(?<timestamp>\d{14})\/index\.mdx?$/;
+/** Relative path: `{year}/{YYYYMMDD-hhmmss}/index.md(x)`. */
+const WHISPER_PATH_RE = /^(?<year>\d{4})\/(?<timestamp>\d{8}-\d{6})\/index\.mdx?$/;
 
 type PaginatedWhispers = {
   items: string[];
@@ -55,6 +59,17 @@ function formatWallDate(
   return `${year}-${pad2(month)}-${pad2(day)} ${pad2(hour)}:${pad2(minute)}:${pad2(second)}`;
 }
 
+function folderNameFromParts(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+  second: number,
+): string {
+  return `${year}${pad2(month)}${pad2(day)}-${pad2(hour)}${pad2(minute)}${pad2(second)}`;
+}
+
 function parseDateFrontMatter(
   raw: unknown,
   filePath: string,
@@ -62,6 +77,7 @@ function parseDateFrontMatter(
   date: string;
   dateMs: number;
   year: number;
+  folderName: string;
 } {
   // Unquoted YAML timestamps become Date (UTC of the wall-clock fields).
   // Quoted values stay strings and must match YYYY-MM-DD HH:mm:ss.
@@ -120,6 +136,7 @@ function parseDateFrontMatter(
     date: formatWallDate(year, month, day, hour, minute, second),
     dateMs,
     year,
+    folderName: folderNameFromParts(year, month, day, hour, minute, second),
   };
 }
 
@@ -127,14 +144,10 @@ function paginateWhispers({
   whispers,
   basePageUrl,
   postsPerPage,
-  whispersTitle,
-  whispersDescription,
 }: {
   whispers: WhisperContent[];
   basePageUrl: string;
   postsPerPage: number;
-  whispersTitle: string;
-  whispersDescription: string;
 }): PaginatedWhispers[] {
   const totalCount = whispers.length;
   const totalPages = Math.max(1, Math.ceil(totalCount / postsPerPage));
@@ -159,12 +172,30 @@ function paginateWhispers({
         totalCount,
         previousPage: pageIndex !== 0 ? permalink(pageIndex - 1) : undefined,
         nextPage: pageIndex < totalPages - 1 ? permalink(pageIndex + 1) : undefined,
-        whispersTitle,
-        whispersDescription,
       },
     });
   }
   return pages;
+}
+
+/** Resolve author shell `index.mdx` / `index.md` at the whispers content root. */
+async function resolveWhispersIndex(
+  contentPath: string,
+  siteDir: string,
+): Promise<{ absolute: string; source: string } | null> {
+  const found = await Promise.all(
+    INDEX_CANDIDATES.map(async (name) => {
+      const absolute = path.join(contentPath, name);
+      try {
+        await fs.access(absolute);
+        return { absolute, source: aliasedSitePath(absolute, siteDir) };
+      } catch {
+        return null;
+      }
+    }),
+  );
+  // Prefer `.mdx` over `.md` (INDEX_CANDIDATES order).
+  return found.find((entry) => entry !== null) ?? null;
 }
 
 async function loadWhispers(
@@ -182,7 +213,8 @@ async function loadWhispers(
 
   const files = await Globby(["**/index.md", "**/index.mdx"], {
     cwd: contentPath,
-    ignore: ["**/_*/**", "**/node_modules/**"],
+    // Root index is the author shell page, not a whisper entry.
+    ignore: ["index.md", "index.mdx", "**/_*/**", "**/node_modules/**"],
   });
 
   const whispers = await Promise.all(
@@ -192,7 +224,7 @@ async function loadWhispers(
       const pathMatch = WHISPER_PATH_RE.exec(relative);
       if (!pathMatch?.groups) {
         throw new Error(
-          `Whisper file path must be {year}/{YYYYMMDDHHmmss}/index.md(x); got ${relative}`,
+          `Whisper file path must be {year}/{YYYYMMDD-hhmmss}/index.md(x); got ${relative}`,
         );
       }
       const { year: yearDir, timestamp } = pathMatch.groups;
@@ -205,12 +237,24 @@ async function loadWhispers(
         removeContentTitle: false,
       });
 
-      const { date, dateMs, year: dateYear } = parseDateFrontMatter(frontMatter.date, relative);
+      const {
+        date,
+        dateMs,
+        year: dateYear,
+        folderName: expectedFolder,
+      } = parseDateFrontMatter(frontMatter.date, relative);
 
       // Year-dir vs date year: fail the build (hard content-layout contract).
       if (Number(yearDir) !== dateYear) {
         throw new Error(
           `Whisper ${relative}: directory year ${yearDir} does not match date year ${dateYear}.`,
+        );
+      }
+
+      if (timestamp !== expectedFolder) {
+        throw new Error(
+          `Whisper ${relative}: folder name must match front matter date ` +
+            `(expected "${expectedFolder}" for date "${date}").`,
         );
       }
 
@@ -280,30 +324,41 @@ export default async function whispersPlugin(
     },
 
     async loadContent() {
-      const whispers = await loadWhispers(contentPath, siteDir, parseFrontMatter);
-      return { whispers };
+      const [whispers, indexFile] = await Promise.all([
+        loadWhispers(contentPath, siteDir, parseFrontMatter),
+        resolveWhispersIndex(contentPath, siteDir),
+      ]);
+      return {
+        whispers,
+        indexSource: indexFile?.source ?? null,
+      };
     },
 
     async contentLoaded({ content, actions }) {
       const { createData, addRoute } = actions;
-      const { whispers } = content;
+      const { whispers, indexSource } = content;
       const basePageUrl = normalizeUrl([baseUrl, ROUTE_BASE_PATH]);
-      const whispersTitle = "Whispers";
-      const whispersDescription = "Short timeline notes";
 
-      await Promise.all(
-        whispers.map(async (whisper) => {
+      if (!indexSource) {
+        throw new Error(
+          `Whispers author shell missing: expected ${INDEX_CANDIDATES.join(" or ")} under ${contentPath}`,
+        );
+      }
+
+      const indexMetadata: WhispersIndexMetadata = { source: indexSource };
+
+      await Promise.all([
+        createData(`${docuHash(indexSource)}.json`, indexMetadata),
+        ...whispers.map(async (whisper) => {
           await createData(`${docuHash(whisper.metadata.source)}.json`, whisper.metadata);
         }),
-      );
+      ]);
 
       const byId = new Map(whispers.map((w) => [w.id, w]));
       const pages = paginateWhispers({
         whispers,
         basePageUrl,
         postsPerPage: POSTS_PER_PAGE,
-        whispersTitle,
-        whispersDescription,
       });
 
       for (const page of pages) {
@@ -312,6 +367,7 @@ export default async function whispersPlugin(
           component: "@site/src/components/WhispersListPage/index.tsx",
           exact: true,
           modules: {
+            content: indexSource,
             items: page.items.map((id) => {
               const whisper = byId.get(id);
               if (!whisper) {

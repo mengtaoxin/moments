@@ -1,2 +1,10 @@
-export type { GalleryImage, ImageGalleryProps } from "./types";
-export { ImageGallery } from "./mdx";
+export type {
+  GalleryEntry,
+  GalleryEntryImage,
+  ImageGalleryProps,
+  WhisperItem,
+  WhisperItemMetadata,
+  WhispersPageMetadata,
+  WhispersProps,
+} from "./types";
+export { ImageGallery, Whispers } from "./mdx";

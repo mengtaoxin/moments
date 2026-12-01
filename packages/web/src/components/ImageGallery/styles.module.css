@@ -2,8 +2,12 @@
   /* Spacing */
   --gallery-gap: 1.25rem;
   --gallery-margin-block: 2.5rem 4rem;
+  --gallery-entry-gap: 3.5rem;
   --gallery-meta-gap: 0.75rem;
   --gallery-meta-offset: 0.65rem;
+  --gallery-entry-meta-gap: 0.85rem;
+  --gallery-entry-meta-offset: 1.15rem;
+  --gallery-intro-offset: 0.85rem;
 
   /* Layout */
   --gallery-cell-min: 240px;
@@ -13,7 +17,10 @@
   /* Type */
   --gallery-index-size: 0.7rem;
   --gallery-index-tracking: 0.08em;
-  --gallery-caption-size: 0.85rem;
+  --gallery-entry-title-size: 1.15rem;
+  --gallery-entry-title-weight: 500;
+  --gallery-entry-title-tracking: 0.01em;
+  --gallery-entry-date-size: 0.85rem;
 
   /* Motion */
   --gallery-ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -54,6 +61,14 @@
   --lightbox-nav-font: 1.5rem;
 
   margin: var(--gallery-margin-block);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gallery-entry-gap);
+}
+
+.entry {
+  margin: 0;
+  padding: 0;
 }
 
 .grid {
@@ -149,7 +164,6 @@
 .meta {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
   gap: var(--gallery-meta-gap);
   margin-top: var(--gallery-meta-offset);
   padding: 0 0.1rem;
@@ -163,12 +177,40 @@
   font-variant-numeric: tabular-nums;
 }
 
-.caption {
+.entryMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--gallery-entry-meta-gap);
+  margin-top: var(--gallery-entry-meta-offset);
+}
+
+.entryTitle {
   margin: 0;
-  font-size: var(--gallery-caption-size);
-  line-height: 1.4;
-  color: var(--ifm-color-emphasis-700);
-  text-align: right;
+  font-size: var(--gallery-entry-title-size);
+  font-weight: var(--gallery-entry-title-weight);
+  letter-spacing: var(--gallery-entry-title-tracking);
+  line-height: 1.35;
+}
+
+.entryDate {
+  color: var(--ifm-color-emphasis-600);
+  font-size: var(--gallery-entry-date-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.introduction {
+  margin-top: var(--gallery-intro-offset);
+  color: var(--ifm-color-emphasis-800);
+}
+
+.introduction > :first-child {
+  margin-top: 0;
+}
+
+.introduction > :last-child {
+  margin-bottom: 0;
 }
 
 /* Lightbox */
@@ -297,6 +339,7 @@
   .gallery {
     --gallery-gap: 1rem;
     --gallery-margin-block: 1.5rem 3rem;
+    --gallery-entry-gap: 2.5rem;
     --lightbox-padding: 1rem;
   }
 

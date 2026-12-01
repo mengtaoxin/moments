@@ -1,8 +1,10 @@
 import { themes as prismThemes } from "prism-react-renderer";
 import type { Config } from "@docusaurus/types";
 import type * as Preset from "@docusaurus/preset-classic";
+import { GlobExcludeDefault } from "@docusaurus/utils";
 import { loadSiteSpecs, type SiteHeaderItem } from "@moments/site-specs";
 import remarkCjkSpacing from "./src/remark/remark-cjk-spacing";
+import remarkImageGallery from "./src/remark/remark-image-gallery";
 
 const baseUrl = "/moments/";
 const siteSpecs = loadSiteSpecs();
@@ -82,7 +84,10 @@ const config: Config = {
           path: "../contents/pages",
           routeBasePath: "pages",
           sidebarPath: "./sidebars.ts",
-          remarkPlugins: [remarkCjkSpacing],
+          // Exclude Image Gallery Workspace entry folders so `{ts}/index.md`
+          // under pages/image-gallery/ are not docs routes (keep index.mdx).
+          exclude: [...GlobExcludeDefault, "image-gallery/*/**"],
+          remarkPlugins: [remarkCjkSpacing, remarkImageGallery],
         },
         blog: {
           path: "../contents/blogs",
