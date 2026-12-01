@@ -1,8 +1,8 @@
 # Testing
 
-Quality is enforced with evolving gates (static checks) and an optional production build. Behavior changes follow the [`test-driven-development`](../.agents/skills/test-driven-development/SKILL.md) skill.
+Quality is enforced with evolving gates (static checks, production build, Playwright e2e). Behavior changes follow the [`test-driven-development`](../.agents/skills/test-driven-development/SKILL.md) skill.
 
-This repo may not yet have a dedicated unit/e2e runner for every package. When a behavior change needs an automated failing check, add the runner and tests in the same change and wire them into `evolving.yml` verify.
+When a behavior change needs an automated failing check, add or extend tests in the same change and wire them into `evolving.yml` verify (unit runner and/or `e2e/`).
 
 ## Verify before finishing
 
@@ -18,12 +18,25 @@ Equivalent root script:
 npm run verify
 ```
 
-That runs `format:check`, `lint`, and `type-check` (`@moments/shared`, `@moments/site-specs`, and `@moments/web`).
+That runs:
 
-## Build smoke check
+1. `format:check`, `lint`, and `type-check` (`@moments/shared`, `@moments/site-specs`, and `@moments/web`)
+2. `npm run build` (Docusaurus production build → `packages/web/build`)
+3. `npm run test:e2e` (Playwright against the served build on `127.0.0.1:4173`, `baseUrl: /`)
+
+First-time / CI browser setup:
+
+```bash
+npm run test:e2e:install
+```
+
+## E2E only
+
+Requires an existing (or freshly built) `packages/web/build`:
 
 ```bash
 npm run build
+npm run test:e2e
 ```
 
-Confirms Docusaurus can compile content and the web app (including the `@moments/shared` → web implementation alias). Output lands in `packages/web/build`.
+Smoke specs live under `e2e/`. Config: root `playwright.config.ts` (Chromium only; `webServer` runs `npm run serve` on port 4173).

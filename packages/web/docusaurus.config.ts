@@ -6,7 +6,8 @@ import { loadSiteSpecs, type SiteHeaderItem } from "@moments/site-specs";
 import remarkCjkSpacing from "./src/remark/remark-cjk-spacing";
 import remarkGallery from "./src/remark/remark-gallery";
 
-const baseUrl = "/moments/";
+// Local start/build/serve/e2e use "/". GitHub Pages deploy sets BASE_URL=/moments/.
+const baseUrl = process.env.BASE_URL ?? "/";
 const siteSpecs = loadSiteSpecs();
 
 function navbarItemFromHeader(item: SiteHeaderItem): {

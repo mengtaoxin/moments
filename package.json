@@ -21,9 +21,12 @@
     "format:check": "oxfmt --check",
     "type-check": "npm run type-check -w @moments/shared && npm run type-check -w @moments/site-specs && npm run type-check -w @moments/web",
     "check": "npm run format:check && npm run lint && npm run type-check",
-    "verify": "npm run check"
+    "test:e2e": "playwright test",
+    "test:e2e:install": "playwright install chromium",
+    "verify": "npm run check && npm run build && npm run test:e2e"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@smtsh/evolving": "^0.16.2",
     "@smtsh/oxc-config": "^0.12.2",
     "oxfmt": "^0.81.0",

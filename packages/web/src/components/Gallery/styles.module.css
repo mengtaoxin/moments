@@ -4,7 +4,7 @@
   --gallery-flex-gap: 1.5rem;
   --gallery-flex-min: 220px;
 
-  margin: var(--gallery-margin-block);
+  margin-block: var(--gallery-margin-block);
 }
 
 .stack {

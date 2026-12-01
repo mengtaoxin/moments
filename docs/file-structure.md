@@ -120,7 +120,7 @@ MDX imports `@moments/shared` stubs. At build time, `packages/web` aliases that 
 
 ### Web app layout (high level)
 
-- `packages/web/docusaurus.config.ts` — routes, content paths, `baseUrl: /moments/`; title/navbar/home-page from `@moments/site-specs`; docs exclude for Gallery Workspaces (`image-gallery/*/**`, `games/*/**`, `whispers/**`); docs/blog/whispers `remarkPlugins` include CJK spacing (+ `remark-gallery` on docs)
+- `packages/web/docusaurus.config.ts` — routes, content paths, `baseUrl` from `BASE_URL` (default `/`; GitHub Pages sets `/moments/`); title/navbar/home-page from `@moments/site-specs`; docs exclude for Gallery Workspaces (`image-gallery/*/**`, `games/*/**`, `whispers/**`); docs/blog/whispers `remarkPlugins` include CJK spacing (+ `remark-gallery` on docs)
 - `packages/web/scripts/generate-site-icons.mts` — derives favicon/PWA/OG icons from site-specs `icon.png`
 - `packages/web/scripts/generate-typography-css.mts` — derives Infima/CSS tokens from site-specs `typography`
 - `packages/web/src/remark/remark-cjk-spacing.ts` — build-time CJK↔Latin/digit/punctuation spacing (skips code)

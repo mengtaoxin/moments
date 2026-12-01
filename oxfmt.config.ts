@@ -9,5 +9,7 @@ export default defineConfig({
     "build/",
     "packages/web/.docusaurus/",
     "packages/web/build/",
+    "test-results/",
+    "playwright-report/",
   ],
 });

@@ -12,7 +12,7 @@ Moments is a personal Docusaurus site (notes, pages, images) as an npm workspace
 - Title, source icon, header nav, homepage MDX path, and typography tokens are defined only in `@moments/site-specs` (`site-specs.yml` + `icon.png`). `packages/web` consumes those specs and derives multi-size icons, typography CSS, and CJK spacing at start/build; do not hand-edit title/navbar, keep a second icon set, or hardcode a second global typography source in web.
 - Use root npm scripts. Node `>=24`.
 - Prefer `npm run format` / `npm run lint:fix` over hand-editing style; finish via evolving gates (see `npx evolving explain`).
-- Site serves under `baseUrl: /moments/` — keep paths consistent with that.
+- Default `baseUrl` is `/` for local start/build/serve/e2e; only the GitHub Pages workflow sets `BASE_URL=/moments/`.
 
 ## Core file routing
 
