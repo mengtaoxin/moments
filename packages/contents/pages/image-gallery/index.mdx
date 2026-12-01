@@ -5,14 +5,8 @@ description: 一组简约陈列的图像作品
 hide_table_of_contents: true
 ---
 
-import { ImageGallery } from "@moments/shared";
+import { Gallery, ImageCard } from "@moments/shared";
 
-<div className="image-gallery-page">
+安静地看图。点击任一幅即可放大。
 
-# 图展
-
-<p className="image-gallery-lede">安静地看图。点击任一幅即可放大。</p>
-
-<ImageGallery path="." />
-
-</div>
+<Gallery path="." card={ImageCard} layout="stack" />

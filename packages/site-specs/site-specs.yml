@@ -9,7 +9,7 @@ header:
     url: /blog
     position: left
   - label: Whispers
-    url: /whispers
+    url: /pages/whispers
     position: left
   - label: Github
     url: https://github.com/mengtaoxin

@@ -4,7 +4,7 @@ import type * as Preset from "@docusaurus/preset-classic";
 import { GlobExcludeDefault } from "@docusaurus/utils";
 import { loadSiteSpecs, type SiteHeaderItem } from "@moments/site-specs";
 import remarkCjkSpacing from "./src/remark/remark-cjk-spacing";
-import remarkImageGallery from "./src/remark/remark-image-gallery";
+import remarkGallery from "./src/remark/remark-gallery";
 
 const baseUrl = "/moments/";
 const siteSpecs = loadSiteSpecs();
@@ -84,10 +84,12 @@ const config: Config = {
           path: "../contents/pages",
           routeBasePath: "pages",
           sidebarPath: "./sidebars.ts",
-          // Exclude Image Gallery Workspace entry folders so `{ts}/index.md`
-          // under pages/image-gallery/ are not docs routes (keep index.mdx).
-          exclude: [...GlobExcludeDefault, "image-gallery/*/**"],
-          remarkPlugins: [remarkCjkSpacing, remarkImageGallery],
+          // Exclude Gallery Workspace entry folders so entry index.* files
+          // under pages/image-gallery/ and pages/games/ are not docs routes
+          // (keep each page index.mdx). Exclude entire whispers/** so the
+          // whispers list plugin owns /pages/whispers (+ /page/N).
+          exclude: [...GlobExcludeDefault, "image-gallery/*/**", "games/*/**", "whispers/**"],
+          remarkPlugins: [remarkCjkSpacing, remarkGallery],
         },
         blog: {
           path: "../contents/blogs",

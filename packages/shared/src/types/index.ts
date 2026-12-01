@@ -1,7 +1,14 @@
-export type { GalleryEntry, GalleryEntryImage, ImageGalleryProps } from "./gallery";
 export type {
-  WhisperItem,
-  WhisperItemMetadata,
+  GalleryCardComponent,
+  GalleryEntry,
+  GalleryEntryImage,
+  GalleryLayout,
+  GalleryProps,
+  GameCardEntry,
+  GameCardProps,
+  ImageCardEntry,
+  ImageCardProps,
+  WhisperCardEntry,
+  WhisperCardProps,
   WhispersPageMetadata,
-  WhispersProps,
-} from "./whispers";
+} from "./gallery";

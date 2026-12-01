@@ -1,0 +1,788 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+import type { ParseFrontMatter } from "@docusaurus/types";
+import { parseMarkdownFile } from "@docusaurus/utils";
+import type {
+  GameCardEntry,
+  GalleryEntryImage,
+  ImageCardEntry,
+  WhisperCardEntry,
+} from "@moments/shared";
+import { load as loadYaml } from "js-yaml";
+
+/** Supported per-entry index basenames (exactly one required). */
+export const GALLERY_INDEX_NAMES = [
+  "index.md",
+  "index.mdx",
+  "index.yml",
+  "index.yaml",
+  "index.json",
+] as const;
+
+export type GalleryIndexName = (typeof GALLERY_INDEX_NAMES)[number];
+
+/** Card kinds mapped from MDX `card={Identifier}` names. */
+export type GalleryCardKind = "ImageCard" | "GameCard" | "WhisperCard";
+
+export type ParsedGalleryIndex = {
+  /** Absolute path to the chosen index file. */
+  indexPath: string;
+  /** Basename among {@link GALLERY_INDEX_NAMES}. */
+  indexName: GalleryIndexName;
+  /** Parsed front matter / YAML / JSON object. */
+  data: Record<string, unknown>;
+  /** Markdown/MDX body (empty for YAML/JSON indexes). */
+  body: string;
+};
+
+/** Front matter `date` must be exactly this shape (local wall time, no timezone). */
+const DATE_FRONT_MATTER_RE = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/;
+/** Stamp entry folder name: `{YYYYMMDD-hhmmss}` (ImageCard / WhisperCard). */
+const STAMP_FOLDER_RE = /^(?<stamp>\d{8}-\d{6})$/;
+/** WhisperCard year directory: `YYYY`. */
+const YEAR_FOLDER_RE = /^\d{4}$/;
+/** Image file: `image-N.ext` with N starting at 0. */
+const IMAGE_FILE_RE = /^image-(?<index>\d+)\.(?<ext>[a-z0-9]+)$/i;
+/** GameCard slug folder: lowercase kebab (letters, digits, hyphen). */
+const GAME_SLUG_FOLDER_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+const RASTER_EXTENSIONS = new Set(["png", "jpg", "jpeg", "gif", "webp", "avif"]);
+
+const GALLERY_INDEX_NAME_SET = new Set<string>(GALLERY_INDEX_NAMES);
+
+type LoadedImageCardEntry = ImageCardEntry & {
+  dateMs: number;
+  folderName: string;
+};
+
+type LoadedGameCardEntry = GameCardEntry & {
+  folderName: string;
+  dateMs: number | null;
+};
+
+type LoadedWhisperCardEntry = WhisperCardEntry & {
+  dateMs: number;
+  folderName: string;
+};
+
+function pad2(n: number): string {
+  return String(n).padStart(2, "0");
+}
+
+function formatWallDate(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+  second: number,
+): string {
+  return `${year}-${pad2(month)}-${pad2(day)} ${pad2(hour)}:${pad2(minute)}:${pad2(second)}`;
+}
+
+function folderNameFromParts(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+  second: number,
+): string {
+  return `${year}${pad2(month)}${pad2(day)}-${pad2(hour)}${pad2(minute)}${pad2(second)}`;
+}
+
+async function pathExists(targetPath: string): Promise<boolean> {
+  try {
+    await fs.access(targetPath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Same wall-clock / YAML-Date handling as Whispers / legacy Image Gallery.
+ * Unquoted YAML timestamps become Date (UTC of the wall-clock fields);
+ * quoted values stay strings and must match YYYY-MM-DD HH:mm:ss.
+ */
+function parseDateField(
+  raw: unknown,
+  label: string,
+): {
+  date: string;
+  dateMs: number;
+  year: number;
+  folderName: string;
+} {
+  let year: number;
+  let month: number;
+  let day: number;
+  let hour: number;
+  let minute: number;
+  let second: number;
+
+  if (raw instanceof Date) {
+    if (Number.isNaN(raw.getTime())) {
+      throw new Error(`${label}: "date" is an invalid Date.`);
+    }
+    year = raw.getUTCFullYear();
+    month = raw.getUTCMonth() + 1;
+    day = raw.getUTCDate();
+    hour = raw.getUTCHours();
+    minute = raw.getUTCMinutes();
+    second = raw.getUTCSeconds();
+  } else if (typeof raw === "string") {
+    const match = DATE_FRONT_MATTER_RE.exec(raw);
+    if (!match) {
+      throw new Error(
+        `${label}: "date" must match YYYY-MM-DD HH:mm:ss (got ${JSON.stringify(raw)}).`,
+      );
+    }
+    year = Number(match[1]);
+    month = Number(match[2]);
+    day = Number(match[3]);
+    hour = Number(match[4]);
+    minute = Number(match[5]);
+    second = Number(match[6]);
+  } else {
+    throw new Error(`${label}: "date" is required (YYYY-MM-DD HH:mm:ss string or YAML timestamp).`);
+  }
+
+  const dateMs = Date.UTC(year, month - 1, day, hour, minute, second);
+  const check = new Date(dateMs);
+  if (
+    check.getUTCFullYear() !== year ||
+    check.getUTCMonth() !== month - 1 ||
+    check.getUTCDate() !== day ||
+    check.getUTCHours() !== hour ||
+    check.getUTCMinutes() !== minute ||
+    check.getUTCSeconds() !== second
+  ) {
+    throw new Error(`${label}: "date" is not a valid calendar datetime.`);
+  }
+
+  return {
+    date: formatWallDate(year, month, day, hour, minute, second),
+    dateMs,
+    year,
+    folderName: folderNameFromParts(year, month, day, hour, minute, second),
+  };
+}
+
+function parseRequiredString(raw: unknown, field: string, label: string): string {
+  if (typeof raw !== "string" || raw.trim() === "") {
+    throw new Error(`${label}: "${field}" is required (non-empty string).`);
+  }
+  return raw.trim();
+}
+
+function parseOptionalOrder(raw: unknown, label: string): number | undefined {
+  if (raw === undefined || raw === null) {
+    return undefined;
+  }
+  if (typeof raw !== "number" || !Number.isFinite(raw)) {
+    throw new Error(`${label}: "order" must be a finite number when present.`);
+  }
+  return raw;
+}
+
+/**
+ * List immediate entry folders under a Gallery Workspace.
+ * Allows the page `index.md` / `index.mdx` beside entry directories; rejects other files.
+ */
+export async function listGalleryEntryFolders(
+  workspacePath: string,
+  label = "Gallery",
+): Promise<string[]> {
+  if (!(await pathExists(workspacePath))) {
+    throw new Error(`${label} workspace not found: ${workspacePath}`);
+  }
+
+  const dirents = await fs.readdir(workspacePath, { withFileTypes: true });
+  const folders: string[] = [];
+
+  for (const dirent of dirents) {
+    const name = dirent.name;
+    if (name.startsWith(".") || name.startsWith("_")) {
+      continue;
+    }
+    if (!dirent.isDirectory()) {
+      if (name === "index.md" || name === "index.mdx") {
+        continue;
+      }
+      throw new Error(
+        `${label} workspace ${workspacePath}: unexpected file ${name} ` +
+          `(expected only entry folders, plus optional page index.md/mdx).`,
+      );
+    }
+    folders.push(name);
+  }
+
+  return folders;
+}
+
+/**
+ * Locate the single `index.*` in an entry directory.
+ * Zero or multiple matches → Error including the entry path.
+ */
+export async function findUniqueGalleryIndex(
+  entryDir: string,
+  label: string,
+): Promise<{ indexPath: string; indexName: GalleryIndexName }> {
+  const dirents = await fs.readdir(entryDir, { withFileTypes: true });
+  const matches: GalleryIndexName[] = [];
+
+  for (const dirent of dirents) {
+    if (!dirent.isFile()) {
+      continue;
+    }
+    if (GALLERY_INDEX_NAME_SET.has(dirent.name)) {
+      matches.push(dirent.name as GalleryIndexName);
+    }
+  }
+
+  if (matches.length === 0) {
+    throw new Error(
+      `${label}: missing index file (expected exactly one of ${GALLERY_INDEX_NAMES.join(", ")}).`,
+    );
+  }
+  if (matches.length > 1) {
+    throw new Error(
+      `${label}: multiple index files (${matches.join(", ")}); expected exactly one.`,
+    );
+  }
+
+  const indexName = matches[0];
+  if (indexName === undefined) {
+    throw new Error(`${label}: missing index file after validation.`);
+  }
+
+  return {
+    indexPath: path.join(entryDir, indexName),
+    indexName,
+  };
+}
+
+/**
+ * Parse an entry `index.md|mdx|yml|yaml|json` into data + optional markdown body.
+ */
+export async function parseGalleryIndex(
+  indexPath: string,
+  indexName: GalleryIndexName,
+  parseFrontMatter: ParseFrontMatter,
+  label: string,
+): Promise<ParsedGalleryIndex> {
+  const fileContent = await fs.readFile(indexPath, "utf8");
+
+  if (indexName === "index.md" || indexName === "index.mdx") {
+    const { frontMatter, content } = await parseMarkdownFile({
+      filePath: indexPath,
+      fileContent,
+      parseFrontMatter,
+      removeContentTitle: false,
+    });
+    if (!isPlainObject(frontMatter)) {
+      throw new Error(`${label}: index front matter must be a mapping object.`);
+    }
+    return {
+      indexPath,
+      indexName,
+      data: frontMatter,
+      body: content.trim(),
+    };
+  }
+
+  if (indexName === "index.json") {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(fileContent) as unknown;
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      throw new Error(`${label}: invalid JSON index (${detail}).`, {
+        cause: error,
+      });
+    }
+    if (!isPlainObject(parsed)) {
+      throw new Error(`${label}: JSON index must be an object.`);
+    }
+    return {
+      indexPath,
+      indexName,
+      data: parsed,
+      body: "",
+    };
+  }
+
+  // index.yml / index.yaml
+  let parsedYaml: unknown;
+  try {
+    parsedYaml = loadYaml(fileContent);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new Error(`${label}: invalid YAML index (${detail}).`, {
+      cause: error,
+    });
+  }
+  if (!isPlainObject(parsedYaml)) {
+    throw new Error(`${label}: YAML index must be a mapping object.`);
+  }
+  return {
+    indexPath,
+    indexName,
+    data: parsedYaml,
+    body: "",
+  };
+}
+
+function isGalleryIndexFileName(name: string): boolean {
+  return GALLERY_INDEX_NAME_SET.has(name);
+}
+
+/**
+ * Resolve a relative asset path declared in index data against the entry directory.
+ * Returns an absolute filesystem path after existence checks.
+ */
+export async function resolveEntryAssetPath(
+  entryDir: string,
+  relativeAsset: string,
+  field: string,
+  label: string,
+): Promise<string> {
+  if (path.isAbsolute(relativeAsset)) {
+    throw new Error(
+      `${label}: "${field}" must be a relative path (got absolute ${JSON.stringify(relativeAsset)}).`,
+    );
+  }
+
+  const resolved = path.resolve(entryDir, relativeAsset);
+  const relativeToEntry = path.relative(entryDir, resolved);
+  if (relativeToEntry.startsWith("..") || path.isAbsolute(relativeToEntry)) {
+    throw new Error(
+      `${label}: "${field}" must stay inside the entry folder (got ${JSON.stringify(relativeAsset)}).`,
+    );
+  }
+
+  if (!(await pathExists(resolved))) {
+    throw new Error(
+      `${label}: "${field}" file not found at ${relativeAsset} (resolved ${resolved}).`,
+    );
+  }
+
+  const stat = await fs.stat(resolved);
+  if (!stat.isFile()) {
+    throw new Error(`${label}: "${field}" must point to a file (got ${resolved}).`);
+  }
+
+  return resolved;
+}
+
+/**
+ * Convert an absolute asset path into a posix path relative to `workspacePath`
+ * (for remark to join / require later).
+ */
+export function assetPathRelativeToWorkspace(
+  workspacePath: string,
+  absoluteAssetPath: string,
+): string {
+  const relative = path.relative(workspacePath, absoluteAssetPath);
+  const posixRelative = relative.split(path.sep).join("/");
+  if (posixRelative.startsWith("..") || path.isAbsolute(posixRelative)) {
+    throw new Error(`Gallery asset ${absoluteAssetPath} is outside workspace ${workspacePath}.`);
+  }
+  return posixRelative;
+}
+
+async function loadImageCardImages(
+  entryDir: string,
+  workspacePath: string,
+  label: string,
+): Promise<GalleryEntryImage[]> {
+  const dirents = await fs.readdir(entryDir, { withFileTypes: true });
+  const byIndex = new Map<number, string>();
+
+  for (const dirent of dirents) {
+    const name = dirent.name;
+    if (name.startsWith(".") || name.startsWith("_") || isGalleryIndexFileName(name)) {
+      continue;
+    }
+    if (!dirent.isFile()) {
+      throw new Error(
+        `${label}: unexpected non-file entry "${name}" ` +
+          `(only index.* and image-N.* are allowed).`,
+      );
+    }
+
+    const match = IMAGE_FILE_RE.exec(name);
+    if (!match?.groups) {
+      throw new Error(
+        `${label}: unexpected file "${name}" ` +
+          `(expected image-N.<ext> with a common raster extension).`,
+      );
+    }
+
+    const ext = match.groups.ext.toLowerCase();
+    if (!RASTER_EXTENSIONS.has(ext)) {
+      throw new Error(
+        `${label}: unsupported image extension ".${ext}" in "${name}" ` +
+          `(allowed: ${[...RASTER_EXTENSIONS].join(", ")}).`,
+      );
+    }
+
+    const index = Number(match.groups.index);
+    if (!Number.isInteger(index) || index < 0) {
+      throw new Error(`${label}: illegal image index in "${name}".`);
+    }
+    const existing = byIndex.get(index);
+    if (existing !== undefined) {
+      throw new Error(
+        `${label}: duplicate image index ${index} ` +
+          `("${path.basename(existing)}" and "${name}").`,
+      );
+    }
+    byIndex.set(index, path.join(entryDir, name));
+  }
+
+  if (byIndex.size === 0) {
+    throw new Error(`${label}: no images found (need at least image-0.<ext>).`);
+  }
+
+  const indices = [...byIndex.keys()].sort((a, b) => a - b);
+  for (let expected = 0; expected < indices.length; expected += 1) {
+    if (indices[expected] !== expected) {
+      throw new Error(
+        `${label}: image indices must be contiguous from 0 ` +
+          `(missing image-${expected}.*; found indices ${indices.join(", ")}).`,
+      );
+    }
+  }
+
+  return indices.map((index) => {
+    const absoluteSrc = byIndex.get(index);
+    if (absoluteSrc === undefined) {
+      throw new Error(`${label}: missing image-${index}.* after validation.`);
+    }
+    return { src: assetPathRelativeToWorkspace(workspacePath, absoluteSrc) };
+  });
+}
+
+async function loadImageCardEntry(
+  workspacePath: string,
+  folderName: string,
+  parseFrontMatter: ParseFrontMatter,
+): Promise<LoadedImageCardEntry> {
+  const relativeEntry = path.posix.join(path.basename(workspacePath), folderName);
+  const label = `ImageCard ${relativeEntry}`;
+  const entryDir = path.join(workspacePath, folderName);
+
+  if (!STAMP_FOLDER_RE.test(folderName)) {
+    throw new Error(
+      `ImageCard workspace ${workspacePath}: invalid entry folder "${folderName}" ` +
+        `(expected {YYYYMMDD-hhmmss}).`,
+    );
+  }
+
+  const { indexPath, indexName } = await findUniqueGalleryIndex(entryDir, label);
+  const parsed = await parseGalleryIndex(indexPath, indexName, parseFrontMatter, label);
+
+  const title = parseRequiredString(parsed.data.title, "title", label);
+  const { date, dateMs, folderName: expectedFolder } = parseDateField(parsed.data.date, label);
+
+  if (folderName !== expectedFolder) {
+    throw new Error(
+      `${label}: folder name must match "date" ` +
+        `(expected "${expectedFolder}" for date "${date}").`,
+    );
+  }
+
+  const images = await loadImageCardImages(entryDir, workspacePath, label);
+
+  return {
+    title,
+    date,
+    dateMs,
+    folderName,
+    introduction: parsed.body,
+    images,
+  };
+}
+
+/**
+ * Discover ImageCard entries under a Workspace.
+ * Image `src` values are posix paths relative to the workspace root.
+ * Sorted by `date` descending.
+ */
+export async function loadImageCardWorkspace(
+  workspacePath: string,
+  parseFrontMatter: ParseFrontMatter,
+): Promise<ImageCardEntry[]> {
+  const absoluteWorkspace = path.resolve(workspacePath);
+  const folderNames = await listGalleryEntryFolders(absoluteWorkspace, "ImageCard");
+
+  const loaded = await Promise.all(
+    folderNames.map((folderName) =>
+      loadImageCardEntry(absoluteWorkspace, folderName, parseFrontMatter),
+    ),
+  );
+
+  loaded.sort((a, b) => b.dateMs - a.dateMs);
+
+  return loaded.map(({ title, date, introduction, images }) => ({
+    title,
+    date,
+    introduction,
+    images,
+  }));
+}
+
+async function loadGameCardEntry(
+  workspacePath: string,
+  folderName: string,
+  parseFrontMatter: ParseFrontMatter,
+): Promise<LoadedGameCardEntry> {
+  const relativeEntry = path.posix.join(path.basename(workspacePath), folderName);
+  const label = `GameCard ${relativeEntry}`;
+  const entryDir = path.join(workspacePath, folderName);
+
+  if (!GAME_SLUG_FOLDER_RE.test(folderName)) {
+    throw new Error(
+      `GameCard workspace ${workspacePath}: invalid entry folder "${folderName}" ` +
+        `(expected lowercase kebab slug, e.g. raging-loop).`,
+    );
+  }
+
+  const { indexPath, indexName } = await findUniqueGalleryIndex(entryDir, label);
+  const parsed = await parseGalleryIndex(indexPath, indexName, parseFrontMatter, label);
+
+  const title = parseRequiredString(parsed.data.title, "title", label);
+  const url = parseRequiredString(parsed.data.url, "url", label);
+  const coverRelative = parseRequiredString(parsed.data.cover, "cover", label);
+  const order = parseOptionalOrder(parsed.data.order, label);
+
+  let date: string | undefined;
+  let dateMs: number | null = null;
+  if (parsed.data.date !== undefined && parsed.data.date !== null) {
+    const parsedDate = parseDateField(parsed.data.date, label);
+    date = parsedDate.date;
+    dateMs = parsedDate.dateMs;
+  }
+
+  const absoluteCover = await resolveEntryAssetPath(entryDir, coverRelative, "cover", label);
+  const coverExt = path.extname(absoluteCover).slice(1).toLowerCase();
+  if (!RASTER_EXTENSIONS.has(coverExt)) {
+    throw new Error(
+      `${label}: unsupported cover extension ".${coverExt}" ` +
+        `(allowed: ${[...RASTER_EXTENSIONS].join(", ")}).`,
+    );
+  }
+
+  const cover = assetPathRelativeToWorkspace(workspacePath, absoluteCover);
+
+  const entry: LoadedGameCardEntry = {
+    title,
+    url,
+    cover,
+    folderName,
+    dateMs,
+  };
+  if (order !== undefined) {
+    entry.order = order;
+  }
+  if (date !== undefined) {
+    entry.date = date;
+  }
+  return entry;
+}
+
+function compareGameCardEntries(a: LoadedGameCardEntry, b: LoadedGameCardEntry): number {
+  const aHasOrder = a.order !== undefined;
+  const bHasOrder = b.order !== undefined;
+  if (aHasOrder && bHasOrder) {
+    const orderDiff = (a.order ?? 0) - (b.order ?? 0);
+    if (orderDiff !== 0) {
+      return orderDiff;
+    }
+  } else if (aHasOrder !== bHasOrder) {
+    return aHasOrder ? -1 : 1;
+  }
+
+  const aHasDate = a.dateMs !== null;
+  const bHasDate = b.dateMs !== null;
+  if (aHasDate && bHasDate) {
+    const dateDiff = (b.dateMs ?? 0) - (a.dateMs ?? 0);
+    if (dateDiff !== 0) {
+      return dateDiff;
+    }
+  } else if (aHasDate !== bHasDate) {
+    return aHasDate ? -1 : 1;
+  }
+
+  return a.folderName.localeCompare(b.folderName);
+}
+
+/**
+ * Discover GameCard entries under a Workspace.
+ * `cover` values are posix paths relative to the workspace root.
+ * Sort: optional `order` asc, then optional `date` desc, else stable by slug.
+ */
+export async function loadGameCardWorkspace(
+  workspacePath: string,
+  parseFrontMatter: ParseFrontMatter,
+): Promise<GameCardEntry[]> {
+  const absoluteWorkspace = path.resolve(workspacePath);
+  const folderNames = await listGalleryEntryFolders(absoluteWorkspace, "GameCard");
+
+  const loaded = await Promise.all(
+    folderNames.map((folderName) =>
+      loadGameCardEntry(absoluteWorkspace, folderName, parseFrontMatter),
+    ),
+  );
+
+  loaded.sort(compareGameCardEntries);
+
+  return loaded.map(({ title, url, cover, order, date }) => {
+    const entry: GameCardEntry = { title, url, cover };
+    if (order !== undefined) {
+      entry.order = order;
+    }
+    if (date !== undefined) {
+      entry.date = date;
+    }
+    return entry;
+  });
+}
+
+async function loadWhisperCardEntry(
+  workspacePath: string,
+  yearFolder: string,
+  stampFolder: string,
+  parseFrontMatter: ParseFrontMatter,
+): Promise<LoadedWhisperCardEntry> {
+  const relativeEntry = path.posix.join(path.basename(workspacePath), yearFolder, stampFolder);
+  const label = `WhisperCard ${relativeEntry}`;
+  const entryDir = path.join(workspacePath, yearFolder, stampFolder);
+
+  if (!STAMP_FOLDER_RE.test(stampFolder)) {
+    throw new Error(
+      `${label}: invalid entry folder "${stampFolder}" (expected {YYYYMMDD-hhmmss}).`,
+    );
+  }
+
+  const { indexPath, indexName } = await findUniqueGalleryIndex(entryDir, label);
+  const parsed = await parseGalleryIndex(indexPath, indexName, parseFrontMatter, label);
+
+  const {
+    date,
+    dateMs,
+    year: dateYear,
+    folderName: expectedFolder,
+  } = parseDateField(parsed.data.date, label);
+
+  if (Number(yearFolder) !== dateYear) {
+    throw new Error(`${label}: directory year ${yearFolder} does not match date year ${dateYear}.`);
+  }
+
+  if (stampFolder !== expectedFolder) {
+    throw new Error(
+      `${label}: folder name must match "date" ` +
+        `(expected "${expectedFolder}" for date "${date}").`,
+    );
+  }
+
+  return {
+    date,
+    dateMs,
+    folderName: stampFolder,
+    body: parsed.body,
+    anchorId: stampFolder,
+  };
+}
+
+/**
+ * Discover WhisperCard entries under a Workspace.
+ * Layout: `<year>/{YYYYMMDD-hhmmss}/index.*` (year + stamp must match `date`).
+ * Only `date` is required; `body` is the index markdown. Sorted by date descending.
+ */
+export async function loadWhisperCardWorkspace(
+  workspacePath: string,
+  parseFrontMatter: ParseFrontMatter,
+): Promise<WhisperCardEntry[]> {
+  const absoluteWorkspace = path.resolve(workspacePath);
+  const yearFolderNames = await listGalleryEntryFolders(absoluteWorkspace, "WhisperCard");
+
+  for (const yearFolder of yearFolderNames) {
+    if (!YEAR_FOLDER_RE.test(yearFolder)) {
+      throw new Error(
+        `WhisperCard workspace ${absoluteWorkspace}: invalid year folder "${yearFolder}" ` +
+          `(expected YYYY).`,
+      );
+    }
+  }
+
+  const loadedByYear = await Promise.all(
+    yearFolderNames.map(async (yearFolder) => {
+      const yearPath = path.join(absoluteWorkspace, yearFolder);
+      const stampFolders = await listGalleryEntryFolders(
+        yearPath,
+        `WhisperCard ${path.posix.join(path.basename(absoluteWorkspace), yearFolder)}`,
+      );
+      return Promise.all(
+        stampFolders.map((stampFolder) =>
+          loadWhisperCardEntry(absoluteWorkspace, yearFolder, stampFolder, parseFrontMatter),
+        ),
+      );
+    }),
+  );
+
+  const loaded = loadedByYear.flat();
+  loaded.sort((a, b) => b.dateMs - a.dateMs);
+
+  return loaded.map(({ date, body, anchorId }) => {
+    const entry: WhisperCardEntry = { date, body };
+    if (anchorId !== undefined) {
+      entry.anchorId = anchorId;
+    }
+    return entry;
+  });
+}
+
+export type GalleryWorkspaceEntries = {
+  ImageCard: ImageCardEntry[];
+  GameCard: GameCardEntry[];
+  WhisperCard: WhisperCardEntry[];
+};
+
+/**
+ * Load a Gallery Workspace for the given card kind.
+ * Asset fields are workspace-relative posix path strings for remark require injection.
+ */
+export async function loadGalleryWorkspace<K extends GalleryCardKind>(
+  workspacePath: string,
+  cardKind: K,
+  parseFrontMatter: ParseFrontMatter,
+): Promise<GalleryWorkspaceEntries[K]> {
+  switch (cardKind) {
+    case "ImageCard":
+      return (await loadImageCardWorkspace(
+        workspacePath,
+        parseFrontMatter,
+      )) as GalleryWorkspaceEntries[K];
+    case "GameCard":
+      return (await loadGameCardWorkspace(
+        workspacePath,
+        parseFrontMatter,
+      )) as GalleryWorkspaceEntries[K];
+    case "WhisperCard":
+      return (await loadWhisperCardWorkspace(
+        workspacePath,
+        parseFrontMatter,
+      )) as GalleryWorkspaceEntries[K];
+    default: {
+      const unexpected: never = cardKind;
+      throw new Error(`Unknown Gallery card kind: ${String(unexpected)}`);
+    }
+  }
+}

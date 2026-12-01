@@ -1,0 +1,78 @@
+.card {
+  --game-card-radius: 2px;
+  --game-card-gap: 0.75rem;
+  --game-card-title-size: 1.05rem;
+  --game-card-title-weight: 500;
+  --game-card-title-tracking: 0.02em;
+  --game-card-frame-tint: color-mix(in srgb, var(--ifm-color-emphasis-200) 55%, transparent);
+  --game-card-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --game-card-hover-scale: 1.03;
+  --game-card-hover-brightness: 1.03;
+  --game-card-image-duration: 0.55s;
+  --game-card-focus-ring: 2px;
+  --game-card-focus-offset: 3px;
+  --game-card-cover-ratio: 460 / 215;
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--game-card-gap);
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  color: inherit;
+  text-decoration: none;
+}
+
+.card:hover,
+.card:focus-visible {
+  color: inherit;
+  text-decoration: none;
+}
+
+.card:focus-visible {
+  outline: var(--game-card-focus-ring) solid var(--ifm-color-primary);
+  outline-offset: var(--game-card-focus-offset);
+}
+
+.frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--game-card-radius);
+  background: var(--game-card-frame-tint);
+  aspect-ratio: var(--game-card-cover-ratio);
+}
+
+.cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition:
+    transform var(--game-card-image-duration) var(--game-card-ease),
+    filter var(--game-card-image-duration) var(--game-card-ease);
+}
+
+.card:hover .cover,
+.card:focus-visible .cover {
+  transform: scale(var(--game-card-hover-scale));
+  filter: brightness(var(--game-card-hover-brightness));
+}
+
+.body {
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--game-card-title-size);
+  font-weight: var(--game-card-title-weight);
+  letter-spacing: var(--game-card-title-tracking);
+  line-height: 1.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cover {
+    transition: none !important;
+    transform: none;
+  }
+}

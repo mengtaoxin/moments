@@ -1,0 +1,11 @@
+.empty {
+  margin: 0;
+  max-width: 28rem;
+  color: var(--ifm-color-emphasis-600);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.paginator {
+  margin-top: 2rem;
+}

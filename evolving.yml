@@ -1,0 +1,27 @@
+version: 1
+
+stages:
+  - id: orient
+    summary: Locate entry files for this repo (AGENTS.md, docs/, packages/)
+    skip_when: entry_file_known
+  - id: edit
+    summary: Change code following TDD when behavior is in scope
+    refs:
+      - .agents/skills/test-driven-development/SKILL.md
+    tags: [needs-agent]
+  - id: prepare
+    tags: [gate]
+    commands:
+      - name: format
+        command: ["npm", "run", "format"]
+      - name: lint:fix
+        command: ["npm", "run", "lint:fix"]
+  - id: verify
+    tags: [gate]
+    commands:
+      - name: format:check
+        command: ["npm", "run", "format:check"]
+      - name: lint
+        command: ["npm", "run", "lint"]
+      - name: type-check
+        command: ["npm", "run", "type-check"]

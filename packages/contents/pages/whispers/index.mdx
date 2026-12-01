@@ -5,7 +5,7 @@ description: Short timeline notes
 hide_table_of_contents: true
 ---
 
-import { Whispers } from "@moments/shared";
+import { Gallery, WhisperCard } from "@moments/shared";
 
 <div className="whispers-page">
 
@@ -13,6 +13,6 @@ import { Whispers } from "@moments/shared";
 
 <p className="whispers-lede">Short notes as a timeline, newest first.</p>
 
-<Whispers path="." />
+<Gallery path="." card={WhisperCard} layout="stack" />
 
 </div>

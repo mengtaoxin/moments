@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useId, useState, type ReactNode } from "react";
 import { clsx } from "clsx";
 import { micromark } from "micromark";
-import type { GalleryEntry, GalleryEntryImage, ImageGalleryProps } from "@moments/shared/types";
+import type { ImageCardEntry, ImageCardProps } from "@moments/shared/types";
 import styles from "./styles.module.css";
 
-export type { GalleryEntry, GalleryEntryImage, ImageGalleryProps };
+export type { ImageCardEntry, ImageCardProps };
 
 function padIndex(n: number): string {
   return String(n).padStart(2, "0");
@@ -13,6 +13,16 @@ function padIndex(n: number): string {
 /** `YYYY-MM-DD HH:mm:ss` → HTML datetime-local shape (no timezone). */
 function dateTimeValue(date: string): string {
   return date.replace(" ", "T");
+}
+
+/** Soft exhibition label: `YYYY-MM-DD HH:mm:ss` → `YYYY年M月D日`. */
+function formatEntryDate(date: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(date);
+  if (!match) {
+    return date;
+  }
+  const [, year, month, day] = match;
+  return `${year}年${Number(month)}月${Number(day)}日`;
 }
 
 function imageAlt(entryTitle: string, index: number, total: number): string {
@@ -38,7 +48,11 @@ function EntryIntroduction({ markdown }: { markdown: string }): ReactNode {
 
 type EntryLightboxState = number | null;
 
-function GalleryEntryBlock({ entry }: { entry: GalleryEntry }): ReactNode {
+/**
+ * One Workspace image entry: multi-image grid + caption + in-card lightbox.
+ * Lightbox navigation stays within this card's images.
+ */
+export function ImageCard({ entry }: ImageCardProps): ReactNode {
   const { title, date, introduction, images } = entry;
   const [activeIndex, setActiveIndex] = useState<EntryLightboxState>(null);
   const titleId = useId();
@@ -120,16 +134,15 @@ function GalleryEntryBlock({ entry }: { entry: GalleryEntry }): ReactNode {
         })}
       </ul>
 
-      <header className={styles.entryMeta}>
+      <footer className={styles.caption}>
         <h2 id={titleId} className={styles.entryTitle}>
           {title}
         </h2>
+        <EntryIntroduction markdown={introduction} />
         <time className={styles.entryDate} dateTime={dateTimeValue(date)}>
-          {date}
+          {formatEntryDate(date)}
         </time>
-      </header>
-
-      <EntryIntroduction markdown={introduction} />
+      </footer>
 
       {active && activeIndex !== null ? (
         <div
@@ -180,23 +193,5 @@ function GalleryEntryBlock({ entry }: { entry: GalleryEntry }): ReactNode {
         </div>
       ) : null}
     </section>
-  );
-}
-
-/**
- * Renders build-injected gallery entries as vertical sections.
- * Authors pass `path`; `entries` comes from the remark-image-gallery plugin.
- */
-export function ImageGallery({ entries }: ImageGalleryProps): ReactNode {
-  if (!entries?.length) {
-    return null;
-  }
-
-  return (
-    <div className={styles.gallery}>
-      {entries.map((entry) => (
-        <GalleryEntryBlock key={entry.date} entry={entry} />
-      ))}
-    </div>
   );
 }

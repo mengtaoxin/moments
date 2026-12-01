@@ -8,6 +8,7 @@
 | UI                         | React 19, MDX                                       |
 | Language                   | TypeScript                                          |
 | Lint / format              | oxlint + oxfmt (`@smtsh/oxc-config`)                |
+| Agent stages / gates       | `@smtsh/evolving` (`evolving.yml`)                  |
 | Hosting                    | GitHub Pages (`baseUrl: /moments/`)                 |
 
 Content packages depend on `@moments/shared` for MDX component contracts. The web package supplies the runtime implementations via a Webpack alias at build time.

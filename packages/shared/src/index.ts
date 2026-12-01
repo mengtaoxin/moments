@@ -1,10 +1,15 @@
 export type {
+  GalleryCardComponent,
   GalleryEntry,
   GalleryEntryImage,
-  ImageGalleryProps,
-  WhisperItem,
-  WhisperItemMetadata,
+  GalleryLayout,
+  GalleryProps,
+  GameCardEntry,
+  GameCardProps,
+  ImageCardEntry,
+  ImageCardProps,
+  WhisperCardEntry,
+  WhisperCardProps,
   WhispersPageMetadata,
-  WhispersProps,
 } from "./types";
-export { ImageGallery, Whispers } from "./mdx";
+export { Gallery, GameCard, ImageCard, WhisperCard } from "./mdx";

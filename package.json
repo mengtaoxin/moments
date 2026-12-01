@@ -24,6 +24,7 @@
     "verify": "npm run check"
   },
   "devDependencies": {
+    "@smtsh/evolving": "^0.16.2",
     "@smtsh/oxc-config": "^0.12.2",
     "oxfmt": "^0.81.0",
     "oxlint": "^1.96.0"

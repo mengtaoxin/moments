@@ -12,6 +12,19 @@ Run from the repo root. Node `>=24`.
 | `npm run clear`  | Clear Docusaurus cache                                            |
 | `npm run verify` | Format check + lint + type-check (see [testing.md](./testing.md)) |
 
+## Agent workflow (evolving)
+
+| Command                        | Purpose                                      |
+| ------------------------------ | -------------------------------------------- |
+| `npx evolving explain`         | Agent entry: stage map + next action         |
+| `npx evolving explain <stage>` | One stage’s summary / refs / skip_when       |
+| `npx evolving run prepare`     | Auto-fix format + lint                       |
+| `npx evolving run verify`      | Static gates                                 |
+| `npx evolving run --tags gate` | Run all tagged gate stages in document order |
+| `npx evolving status`          | Resume hint after a failed run               |
+
+Config: root `evolving.yml`. Behavior edits follow the [`test-driven-development`](../.agents/skills/test-driven-development/SKILL.md) skill.
+
 ## Quality
 
 | Command                             | Purpose                              |

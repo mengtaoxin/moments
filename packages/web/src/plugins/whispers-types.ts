@@ -1,20 +1,6 @@
-/** Front-matter / route metadata shared by the Whispers plugin and list page. */
+import type { WhisperCardEntry } from "@moments/shared";
 
-export type WhisperMetadata = {
-  /** Original front-matter date string `YYYY-MM-DD HH:mm:ss`. */
-  date: string;
-  /** Milliseconds since epoch for sorting (parsed as UTC of the wall-time fields). */
-  dateMs: number;
-  /** Directory timestamp `YYYYMMDD-hhmmss`; also used as `#` anchor id. */
-  timestamp: string;
-  year: string;
-  /** Aliased `@site/...` path used by mdx-loader / route modules. */
-  source: string;
-  /** In-page anchor id (`#<timestamp>`). */
-  anchorId: string;
-};
-
-/** Pagination metadata for one `/whispers` list page (aligned with shared `WhispersPageMetadata`). */
+/** Pagination metadata for one `/pages/whispers` list page. */
 export type WhisperListPageMetadata = {
   permalink: string;
   page: number;
@@ -25,18 +11,14 @@ export type WhisperListPageMetadata = {
   nextPage?: string;
 };
 
-/** Route `content` module metadata for `whispers/index.mdx` (created via `createData`). */
+/** Route `content` module metadata for `pages/whispers/index.mdx` (via `createData`). */
 export type WhispersIndexMetadata = {
   source: string;
 };
 
-export type WhisperContent = {
-  id: string;
-  metadata: WhisperMetadata;
-};
-
 export type WhispersPluginContent = {
-  whispers: WhisperContent[];
+  /** All WhisperCard entries (date descending). */
+  entries: WhisperCardEntry[];
   /** Aliased site path of the author shell `index.mdx` / `index.md`, if present. */
   indexSource: string | null;
 };
