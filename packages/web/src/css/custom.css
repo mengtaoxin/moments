@@ -19,6 +19,8 @@
 
   /* Navbar menu links (brand title stays at base size). */
   --moments-navbar-link-size: 0.875rem;
+  /* Docs sidebar links (pages tree); smaller than body prose. */
+  --moments-docs-sidebar-link-size: 0.875rem;
 
   /* Shared reading column for home / blog / whispers / docs prose. */
   --moments-content-width: 40rem;
@@ -40,6 +42,10 @@
 
 .navbar__link {
   font-size: var(--moments-navbar-link-size);
+}
+
+.theme-doc-sidebar-container .menu__link {
+  font-size: var(--moments-docs-sidebar-link-size);
 }
 
 /* Hide Docusaurus external-link arrow on navbar items (Github, X, Steam, Rss). */

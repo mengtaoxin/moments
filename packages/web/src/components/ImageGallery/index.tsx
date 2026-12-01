@@ -176,9 +176,6 @@ function GalleryEntryBlock({ entry }: { entry: GalleryEntry }): ReactNode {
               src={active.src}
               alt={imageAlt(title, activeIndex, imageCount)}
             />
-            <figcaption className={styles.lightboxCaption}>
-              {imageCount > 1 ? `${padIndex(activeIndex + 1)} · ${title}` : title}
-            </figcaption>
           </figure>
         </div>
       ) : null}
