@@ -8,8 +8,9 @@ export type {
   GameCardProps,
   ImageCardEntry,
   ImageCardProps,
+  TextSecondaryProps,
   WhisperCardEntry,
   WhisperCardProps,
   WhispersPageMetadata,
 } from "./types";
-export { Gallery, GameCard, ImageCard, WhisperCard } from "./mdx";
+export { Gallery, GameCard, ImageCard, TextSecondary, WhisperCard } from "./mdx";

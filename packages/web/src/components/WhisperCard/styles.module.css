@@ -10,38 +10,13 @@
   border-left: var(--whisper-rail-width) solid var(--ifm-color-emphasis-200);
 }
 
-.dateRow {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-  margin: 0 0 var(--whisper-date-gap);
-}
-
 .date {
+  display: block;
+  margin: 0 0 var(--whisper-date-gap);
   color: var(--ifm-color-emphasis-600);
   font-size: var(--whisper-date-size);
   font-variant-numeric: tabular-nums;
   font-weight: 400;
-}
-
-.anchor {
-  color: var(--ifm-color-emphasis-500);
-  font-size: var(--whisper-date-size);
-  text-decoration: none;
-  opacity: 0;
-  transition: opacity 0.15s ease;
-}
-
-.entry:hover .anchor,
-.entry:focus-within .anchor,
-.anchor:focus-visible {
-  opacity: 1;
-}
-
-.anchor:hover,
-.anchor:focus-visible {
-  color: var(--ifm-color-primary);
-  text-decoration: none;
 }
 
 .body > :first-child {
@@ -55,11 +30,5 @@
 @media (max-width: 576px) {
   .entry {
     --whisper-padding: 0 0 0 0.9rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .anchor {
-    transition: none;
   }
 }

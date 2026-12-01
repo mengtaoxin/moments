@@ -32,7 +32,7 @@ Moments is an npm workspaces monorepo. Editorial content, MDX contracts, site sp
 - `@moments/web` loads specs via `loadSiteSpecs()` for `config.title`, navbar items, homepage MDX path, and typography; it does not redefine those fields as a second source.
 - Multi-size favicons / PWA / OG icons are derived at `start`/`build` (`generate-site-icons`) into `packages/web/static/img/` from a content-hash cache under `packages/web/.cache/`; derived icons are not kept in site-specs or committed as a second source set.
 - Default typography CSS is derived at `start`/`build` (`generate-typography-css`) into `packages/web/src/css/generated-typography.css` (gitignored); do not hand-edit that file or keep a second global typography token set in web. Component-local styles may still be handwritten.
-- Build-time CJK spacing (`remark-cjk-spacing`, using `pangu`) is wired on docs, blog, and whispers remark plugins; it does not change the typography token source.
+- CJK spacing (`pangu`) applies to all default prose via `remark-cjk-spacing` on docs, blog, homepage, whispers shell MDX, and Gallery entry `index.md` / `index.mdx` bodies compiled through those MDX loaders (ImageCard / WhisperCard). It does not change the typography token source.
 
 ### Content layout
 
@@ -60,7 +60,7 @@ import { Gallery, GameCard, ImageCard, WhisperCard } from "@moments/shared";
 - `card` is a component reference (`ImageCard`, `GameCard`, or `WhisperCard`); build maps the JSX identifier name to a loader.
 - `layout` is page-chosen: `stack` (single column) or `flex` (wrap); runtime default is `stack`.
 - Each entry folder must contain **exactly one** of `index.md` | `index.mdx` | `index.yml` | `index.yaml` | `index.json` (0 or many → build error with path). Markdown/MDX: front matter + optional body; YAML/JSON: data only.
-- Build: `packages/web/src/plugins/gallery-workspace.ts` discovers/validates; `remark-gallery` injects packable `entries` (resource fields → `require(...).default`; WhisperCard uses string `body`). Unknown card, missing assets, or folder/index violations fail the build with paths in the error.
+- Build: `packages/web/src/plugins/gallery-workspace.ts` discovers/validates; `remark-gallery` injects packable `entries` (resource fields and non-empty Markdown/MDX bodies → `require(...).default` as MDX components). Unknown card, missing assets, or folder/index violations fail the build with paths in the error.
 - Docs config excludes entry folders: `exclude: …, "image-gallery/*/**", "games/*/**", "whispers/**"` (entire whispers tree so the list plugin owns `/pages/whispers` + `/page/N`).
 
 ### Image Gallery Workspace (`ImageCard`)
@@ -77,7 +77,7 @@ packages/contents/pages/image-gallery/
 ```
 
 - Required fields: `title` and `date` (`YYYY-MM-DD HH:mm:ss`). Folder name must be `YYYYMMDD-hhmmss` and match `date`, or the build fails.
-- Markdown body (when using `index.md` / `index.mdx`) is the entry introduction.
+- Markdown/MDX body (when using `index.md` / `index.mdx`) is the entry introduction; build injects `require(<index>).default` as `introduction` (omitted when empty).
 - Entries sort date-descending; lightbox stays within one card.
 
 ### Games Workspace (`GameCard`)
@@ -109,9 +109,9 @@ packages/contents/pages/whispers/
 ```
 
 - Shell `index.mdx`: front matter supplies list-page title/description; body has the heading/lede and `<Gallery path="." card={WhisperCard} layout="stack" />`. Shared stub + web real component via alias (`shared-shim`).
-- Front matter on each entry `index.md(x)`: required `date` as `YYYY-MM-DD HH:mm:ss` (no title required). Directory year and folder name must be `YYYYMMDD-hhmmss` and match `date`, or the build fails. Markdown body is the whisper content (injected as a string on `WhisperCardEntry.body`).
+- Front matter on each entry `index.md(x)`: required `date` as `YYYY-MM-DD HH:mm:ss` (no title required). Directory year and folder name must be `YYYYMMDD-hhmmss` and match `date`, or the build fails. Markdown/MDX body is the whisper content; build injects `require(<index>).default` as `body` (omitted when empty).
 - Docs exclude `whispers/**` so entry folders are not docs routes; the whispers list plugin owns list URLs.
-- Build via custom plugin `packages/web/src/plugins/whispers.ts`: uses `loadWhisperCardWorkspace`, registers `/pages/whispers` and `/pages/whispers/page/N` (20 per page, date descending). Each page injects serialized `entries` + pagination metadata; thin route shell (`WhispersListPage`) provides Layout + `GalleryEntriesProvider` and renders the shell MDX. No old `/whispers` route or redirect.
+- Build via custom plugin `packages/web/src/plugins/whispers.ts`: uses `loadWhisperCardWorkspace`, registers `/pages/whispers` and `/pages/whispers/page/N` (20 per page, date descending). Each page gets a generated data module (`modules.entries`) that `require`s entry MDX defaults plus serializable pagination `metadata`; thin route shell (`WhispersListPage`) provides Layout + `GalleryEntriesProvider` and renders the shell MDX. No old `/whispers` route or redirect.
 - No detail routes; not on the homepage; no Whispers RSS/Atom feed (blog feeds only). Header label Whispers points at `/pages/whispers` via site-specs.
 
 ### Package boundary
@@ -123,9 +123,9 @@ MDX imports `@moments/shared` stubs. At build time, `packages/web` aliases that 
 - `packages/web/docusaurus.config.ts` — routes, content paths, `baseUrl` from `BASE_URL` (default `/`; GitHub Pages sets `/moments/`); title/navbar/home-page from `@moments/site-specs`; docs exclude for Gallery Workspaces (`image-gallery/*/**`, `games/*/**`, `whispers/**`); docs/blog/whispers `remarkPlugins` include CJK spacing (+ `remark-gallery` on docs)
 - `packages/web/scripts/generate-site-icons.mts` — derives favicon/PWA/OG icons from site-specs `icon.png`
 - `packages/web/scripts/generate-typography-css.mts` — derives Infima/CSS tokens from site-specs `typography`
-- `packages/web/src/remark/remark-cjk-spacing.ts` — build-time CJK↔Latin/digit/punctuation spacing (skips code)
-- `packages/web/src/remark/remark-gallery.ts` — build-time `<Gallery path card layout?>` → Workspace entries inject
+- `packages/web/src/remark/remark-cjk-spacing.ts` — CJK↔Latin/digit/punctuation spacing (skips code); MDX remark plugin for docs/blog/homepage/whispers (shell + entry bodies)
+- `packages/web/src/remark/remark-gallery.ts` — build-time `<Gallery path card layout?>` → Workspace entries inject (`require` for assets and MDX bodies)
 - `packages/web/src/components/` — real UI (e.g. `Gallery`, `ImageCard`, `GameCard`, `WhisperCard`, thin `WhispersListPage` route shell)
-- `packages/web/src/plugins/` — homepage MDX alias, shared alias, whispers list plugin (shell + per-page serialized entries/pagination), gallery Workspace loader
+- `packages/web/src/plugins/` — homepage MDX alias, shared alias, whispers list plugin (shell + per-page data modules / pagination), gallery Workspace loader
 - `packages/web/src/theme/` — Docusaurus theme overrides
 - `packages/web/static/` — static assets (generated icons under `img/`, plus other files)

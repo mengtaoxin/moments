@@ -27,8 +27,9 @@ function space(value: string | null | undefined): string | null | undefined {
 
 /**
  * remark plugin: insert pangu-style spaces between CJK and Latin/digits
- * in Markdown/MDX prose (docs + blog build pipeline).
- * Spaces text nodes plus visible alt/title fields; never mutates urls or code.
+ * in Markdown/MDX prose (docs, blog, homepage, whispers shell and entry
+ * bodies compiled via the Docusaurus / whispers MDX loaders). Spaces text
+ * nodes plus visible alt/title fields; never mutates urls or code.
  */
 export default function remarkCjkSpacing() {
   return (tree: Root): void => {

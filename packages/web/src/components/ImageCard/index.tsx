@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useId, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useState, type ComponentType, type ReactNode } from "react";
 import { clsx } from "clsx";
-import { micromark } from "micromark";
+import MDXContent from "@theme/MDXContent";
 import type { ImageCardEntry, ImageCardProps } from "@moments/shared/types";
 import styles from "./styles.module.css";
 
@@ -32,17 +32,13 @@ function imageAlt(entryTitle: string, index: number, total: number): string {
   return `${entryTitle}（${index + 1}/${total}）`;
 }
 
-function EntryIntroduction({ markdown }: { markdown: string }): ReactNode {
-  const trimmed = markdown.trim();
-  if (!trimmed) {
-    return null;
-  }
-
+function EntryIntroduction({ Introduction }: { Introduction: ComponentType }): ReactNode {
   return (
-    <div
-      className={clsx("markdown", styles.introduction)}
-      dangerouslySetInnerHTML={{ __html: micromark(trimmed) }}
-    />
+    <div className={clsx("markdown", styles.introduction)}>
+      <MDXContent>
+        <Introduction />
+      </MDXContent>
+    </div>
   );
 }
 
@@ -138,7 +134,7 @@ export function ImageCard({ entry }: ImageCardProps): ReactNode {
         <h2 id={titleId} className={styles.entryTitle}>
           {title}
         </h2>
-        <EntryIntroduction markdown={introduction} />
+        {introduction ? <EntryIntroduction Introduction={introduction} /> : null}
         <time className={styles.entryDate} dateTime={dateTimeValue(date)}>
           {formatEntryDate(date)}
         </time>

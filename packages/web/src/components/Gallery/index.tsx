@@ -36,7 +36,8 @@ function isImageCardEntry(entry: GalleryEntry): entry is ImageCardEntry {
 }
 
 function isWhisperCardEntry(entry: GalleryEntry): entry is WhisperCardEntry {
-  return "body" in entry;
+  // `body` is optional; Whisper is the date-only card without images/url.
+  return !("images" in entry) && !("url" in entry);
 }
 
 function galleryEntryKey(entry: GalleryEntry): string {

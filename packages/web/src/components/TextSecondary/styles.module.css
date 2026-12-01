@@ -1,0 +1,7 @@
+.root {
+  margin: 0 0 var(--gallery-page-lede-gap, 0.5rem);
+  max-width: var(--gallery-page-lede-max, 28rem);
+  color: var(--ifm-color-emphasis-600);
+  font-size: var(--gallery-page-lede-size, 0.95rem);
+  line-height: var(--gallery-page-lede-leading, 1.6);
+}

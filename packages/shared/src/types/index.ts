@@ -12,3 +12,4 @@ export type {
   WhisperCardProps,
   WhispersPageMetadata,
 } from "./gallery";
+export type { TextSecondaryProps } from "./text";

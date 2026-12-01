@@ -1,12 +1,7 @@
 import path from "node:path";
 import { escapePath, getFileLoaderUtils, posixPath } from "@docusaurus/utils";
 import type { ParseFrontMatter } from "@docusaurus/types";
-import type {
-  GalleryEntry,
-  GameCardEntry,
-  ImageCardEntry,
-  WhisperCardEntry,
-} from "@moments/shared";
+import type { GameCardEntry } from "@moments/shared";
 import type { Root } from "mdast";
 import type { Expression, Program } from "estree";
 import type {
@@ -17,7 +12,13 @@ import type {
 } from "mdast-util-mdx";
 import type { Plugin, Transformer } from "unified";
 import { visit } from "unist-util-visit";
-import { loadGalleryWorkspace, type GalleryCardKind } from "../plugins/gallery-workspace";
+import {
+  loadGalleryWorkspace,
+  type GalleryCardKind,
+  type GalleryWorkspaceEntries,
+  type ImageCardWorkspaceEntry,
+  type WhisperCardWorkspaceEntry,
+} from "../plugins/gallery-workspace";
 
 type GalleryJsxNode = MdxJsxFlowElement | MdxJsxTextElement;
 
@@ -164,7 +165,7 @@ function toRequireRelativePath(
 }
 
 async function imageCardEntriesToEstree(
-  entries: readonly ImageCardEntry[],
+  entries: readonly ImageCardWorkspaceEntry[],
   mdxFilePath: string,
   workspacePath: string,
   imageLoaderPrefix: string,
@@ -174,12 +175,10 @@ async function imageCardEntriesToEstree(
 
   return {
     type: "ArrayExpression",
-    elements: entries.map((entry) => ({
-      type: "ObjectExpression",
-      properties: [
+    elements: entries.map((entry) => {
+      const properties = [
         property("title", valueToEstree(entry.title) as Expression),
         property("date", valueToEstree(entry.date) as Expression),
-        property("introduction", valueToEstree(entry.introduction) as Expression),
         property("images", {
           type: "ArrayExpression",
           elements: entry.images.map((image) => {
@@ -191,8 +190,22 @@ async function imageCardEntriesToEstree(
             };
           }),
         }),
-      ],
-    })),
+      ];
+      if (entry.introductionSource !== undefined) {
+        const relativeIndexPath = toRequireRelativePath(
+          mdxDir,
+          workspacePath,
+          entry.introductionSource.indexRelativePath,
+        );
+        properties.push(
+          property("introduction", assetRequireExpression(escapePath(relativeIndexPath))),
+        );
+      }
+      return {
+        type: "ObjectExpression",
+        properties,
+      };
+    }),
   };
 }
 
@@ -230,23 +243,31 @@ async function gameCardEntriesToEstree(
 }
 
 /**
- * WhisperCard entries are plain strings (date / body / optional anchorId) —
- * no asset `require`s.
+ * WhisperCard entries: date / optional anchorId / optional MDX `body` via
+ * `require(index).default` (same relative-path pattern as ImageCard introduction).
  */
 async function whisperCardEntriesToEstree(
-  entries: readonly WhisperCardEntry[],
+  entries: readonly WhisperCardWorkspaceEntry[],
+  mdxFilePath: string,
+  workspacePath: string,
 ): Promise<Expression> {
   const { valueToEstree } = await import("estree-util-value-to-estree");
+  const mdxDir = path.dirname(mdxFilePath);
 
   return {
     type: "ArrayExpression",
     elements: entries.map((entry) => {
-      const properties = [
-        property("date", valueToEstree(entry.date) as Expression),
-        property("body", valueToEstree(entry.body) as Expression),
-      ];
+      const properties = [property("date", valueToEstree(entry.date) as Expression)];
       if (entry.anchorId !== undefined) {
         properties.push(property("anchorId", valueToEstree(entry.anchorId) as Expression));
+      }
+      if (entry.bodySource !== undefined) {
+        const relativeIndexPath = toRequireRelativePath(
+          mdxDir,
+          workspacePath,
+          entry.bodySource.indexRelativePath,
+        );
+        properties.push(property("body", assetRequireExpression(escapePath(relativeIndexPath))));
       }
       return {
         type: "ObjectExpression",
@@ -258,14 +279,14 @@ async function whisperCardEntriesToEstree(
 
 async function entriesToEstree(
   cardKind: GalleryCardKind,
-  entries: readonly GalleryEntry[],
+  entries: GalleryWorkspaceEntries[GalleryCardKind],
   mdxFilePath: string,
   workspacePath: string,
   imageLoaderPrefix: string,
 ): Promise<Expression> {
   if (cardKind === "ImageCard") {
     return imageCardEntriesToEstree(
-      entries as readonly ImageCardEntry[],
+      entries as ImageCardWorkspaceEntry[],
       mdxFilePath,
       workspacePath,
       imageLoaderPrefix,
@@ -273,13 +294,17 @@ async function entriesToEstree(
   }
   if (cardKind === "GameCard") {
     return gameCardEntriesToEstree(
-      entries as readonly GameCardEntry[],
+      entries as GameCardEntry[],
       mdxFilePath,
       workspacePath,
       imageLoaderPrefix,
     );
   }
-  return whisperCardEntriesToEstree(entries as readonly WhisperCardEntry[]);
+  return whisperCardEntriesToEstree(
+    entries as WhisperCardWorkspaceEntry[],
+    mdxFilePath,
+    workspacePath,
+  );
 }
 
 function toAttributeValueExpression(expression: Expression): MdxJsxAttributeValueExpression {
@@ -305,7 +330,7 @@ function toAttributeValueExpression(expression: Expression): MdxJsxAttributeValu
 async function injectEntriesAttribute(
   node: GalleryJsxNode,
   cardKind: GalleryCardKind,
-  entries: readonly GalleryEntry[],
+  entries: GalleryWorkspaceEntries[GalleryCardKind],
   mdxFilePath: string,
   workspacePath: string,
   imageLoaderPrefix: string,
@@ -334,7 +359,8 @@ async function injectEntriesAttribute(
 /**
  * Build-time: resolve `<Gallery path="..." card={Name} layout? />` relative to
  * the MDX file, load/validate the Workspace via the card-kind loader, and inject
- * packable `entries` (asset `require`s + string fields).
+ * packable `entries` (asset `require`s; Markdown/MDX bodies as
+ * `require(index).default` components).
  */
 const remarkGallery: Plugin<[], Root> = function remarkGallery(): Transformer<Root> {
   return async (root, vfile) => {

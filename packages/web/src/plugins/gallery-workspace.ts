@@ -2,12 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import type { ParseFrontMatter } from "@docusaurus/types";
 import { parseMarkdownFile } from "@docusaurus/utils";
-import type {
-  GameCardEntry,
-  GalleryEntryImage,
-  ImageCardEntry,
-  WhisperCardEntry,
-} from "@moments/shared";
+import type { GameCardEntry, GalleryEntryImage } from "@moments/shared";
 import { load as loadYaml } from "js-yaml";
 
 /** Supported per-entry index basenames (exactly one required). */
@@ -35,6 +30,39 @@ export type ParsedGalleryIndex = {
   body: string;
 };
 
+/**
+ * Build-time handle for an entry Markdown/MDX body that remark/plugins can
+ * `require` into a runtime MDX component. Not a React `ComponentType`.
+ */
+export type GalleryMdxBodySource = {
+  /** Posix path of `index.md` / `index.mdx` relative to the workspace root. */
+  indexRelativePath: string;
+};
+
+/**
+ * ImageCard Workspace load result (Node / build time).
+ * Downstream injects `introduction` via `require(introductionSource.indexRelativePath).default`.
+ */
+export type ImageCardWorkspaceEntry = {
+  title: string;
+  date: string;
+  images: readonly GalleryEntryImage[];
+  /** Present only for Markdown/MDX indexes with a non-empty body. */
+  introductionSource?: GalleryMdxBodySource;
+};
+
+/**
+ * WhisperCard Workspace load result (Node / build time).
+ * Downstream injects `body` via `require(bodySource.indexRelativePath).default`.
+ */
+export type WhisperCardWorkspaceEntry = {
+  date: string;
+  /** In-page anchor id (e.g. stamp folder name). */
+  anchorId?: string;
+  /** Present only for Markdown/MDX indexes with a non-empty body. */
+  bodySource?: GalleryMdxBodySource;
+};
+
 /** Front matter `date` must be exactly this shape (local wall time, no timezone). */
 const DATE_FRONT_MATTER_RE = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/;
 /** Stamp entry folder name: `{YYYYMMDD-hhmmss}` (ImageCard / WhisperCard). */
@@ -50,7 +78,7 @@ const RASTER_EXTENSIONS = new Set(["png", "jpg", "jpeg", "gif", "webp", "avif"])
 
 const GALLERY_INDEX_NAME_SET = new Set<string>(GALLERY_INDEX_NAMES);
 
-type LoadedImageCardEntry = ImageCardEntry & {
+type LoadedImageCardEntry = ImageCardWorkspaceEntry & {
   dateMs: number;
   folderName: string;
 };
@@ -60,7 +88,7 @@ type LoadedGameCardEntry = GameCardEntry & {
   dateMs: number | null;
 };
 
-type LoadedWhisperCardEntry = WhisperCardEntry & {
+type LoadedWhisperCardEntry = WhisperCardWorkspaceEntry & {
   dateMs: number;
   folderName: string;
 };
@@ -396,6 +424,25 @@ export function assetPathRelativeToWorkspace(
   return posixRelative;
 }
 
+/**
+ * Build-time MDX body source when the index is Markdown/MDX with non-empty body.
+ * YAML/JSON indexes and empty bodies yield `undefined` (no injection).
+ */
+export function galleryMdxBodySourceFromParsed(
+  workspacePath: string,
+  parsed: ParsedGalleryIndex,
+): GalleryMdxBodySource | undefined {
+  if (parsed.indexName !== "index.md" && parsed.indexName !== "index.mdx") {
+    return undefined;
+  }
+  if (parsed.body.trim() === "") {
+    return undefined;
+  }
+  return {
+    indexRelativePath: assetPathRelativeToWorkspace(workspacePath, parsed.indexPath),
+  };
+}
+
 async function loadImageCardImages(
   entryDir: string,
   workspacePath: string,
@@ -499,26 +546,32 @@ async function loadImageCardEntry(
   }
 
   const images = await loadImageCardImages(entryDir, workspacePath, label);
+  const introductionSource = galleryMdxBodySourceFromParsed(workspacePath, parsed);
 
-  return {
+  const entry: LoadedImageCardEntry = {
     title,
     date,
     dateMs,
     folderName,
-    introduction: parsed.body,
     images,
   };
+  if (introductionSource !== undefined) {
+    entry.introductionSource = introductionSource;
+  }
+  return entry;
 }
 
 /**
  * Discover ImageCard entries under a Workspace.
  * Image `src` values are posix paths relative to the workspace root.
+ * Non-empty Markdown/MDX bodies expose {@link ImageCardWorkspaceEntry.introductionSource}
+ * (relative index path for `require`); empty/YAML/JSON bodies omit it.
  * Sorted by `date` descending.
  */
 export async function loadImageCardWorkspace(
   workspacePath: string,
   parseFrontMatter: ParseFrontMatter,
-): Promise<ImageCardEntry[]> {
+): Promise<ImageCardWorkspaceEntry[]> {
   const absoluteWorkspace = path.resolve(workspacePath);
   const folderNames = await listGalleryEntryFolders(absoluteWorkspace, "ImageCard");
 
@@ -530,12 +583,13 @@ export async function loadImageCardWorkspace(
 
   loaded.sort((a, b) => b.dateMs - a.dateMs);
 
-  return loaded.map(({ title, date, introduction, images }) => ({
-    title,
-    date,
-    introduction,
-    images,
-  }));
+  return loaded.map(({ title, date, images, introductionSource }) => {
+    const entry: ImageCardWorkspaceEntry = { title, date, images };
+    if (introductionSource !== undefined) {
+      entry.introductionSource = introductionSource;
+    }
+    return entry;
+  });
 }
 
 async function loadGameCardEntry(
@@ -692,24 +746,31 @@ async function loadWhisperCardEntry(
     );
   }
 
-  return {
+  const bodySource = galleryMdxBodySourceFromParsed(workspacePath, parsed);
+
+  const entry: LoadedWhisperCardEntry = {
     date,
     dateMs,
     folderName: stampFolder,
-    body: parsed.body,
     anchorId: stampFolder,
   };
+  if (bodySource !== undefined) {
+    entry.bodySource = bodySource;
+  }
+  return entry;
 }
 
 /**
  * Discover WhisperCard entries under a Workspace.
  * Layout: `<year>/{YYYYMMDD-hhmmss}/index.*` (year + stamp must match `date`).
- * Only `date` is required; `body` is the index markdown. Sorted by date descending.
+ * Only `date` is required. Non-empty Markdown/MDX bodies expose
+ * {@link WhisperCardWorkspaceEntry.bodySource} (relative index path for `require`).
+ * Sorted by date descending.
  */
 export async function loadWhisperCardWorkspace(
   workspacePath: string,
   parseFrontMatter: ParseFrontMatter,
-): Promise<WhisperCardEntry[]> {
+): Promise<WhisperCardWorkspaceEntry[]> {
   const absoluteWorkspace = path.resolve(workspacePath);
   const yearFolderNames = await listGalleryEntryFolders(absoluteWorkspace, "WhisperCard");
 
@@ -740,24 +801,27 @@ export async function loadWhisperCardWorkspace(
   const loaded = loadedByYear.flat();
   loaded.sort((a, b) => b.dateMs - a.dateMs);
 
-  return loaded.map(({ date, body, anchorId }) => {
-    const entry: WhisperCardEntry = { date, body };
+  return loaded.map(({ date, bodySource, anchorId }) => {
+    const entry: WhisperCardWorkspaceEntry = { date };
     if (anchorId !== undefined) {
       entry.anchorId = anchorId;
+    }
+    if (bodySource !== undefined) {
+      entry.bodySource = bodySource;
     }
     return entry;
   });
 }
 
 export type GalleryWorkspaceEntries = {
-  ImageCard: ImageCardEntry[];
+  ImageCard: ImageCardWorkspaceEntry[];
   GameCard: GameCardEntry[];
-  WhisperCard: WhisperCardEntry[];
+  WhisperCard: WhisperCardWorkspaceEntry[];
 };
 
 /**
  * Load a Gallery Workspace for the given card kind.
- * Asset fields are workspace-relative posix path strings for remark require injection.
+ * Asset / MDX body fields are workspace-relative posix path strings for require injection.
  */
 export async function loadGalleryWorkspace<K extends GalleryCardKind>(
   workspacePath: string,

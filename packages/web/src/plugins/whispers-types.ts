@@ -1,4 +1,5 @@
 import type { WhisperCardEntry } from "@moments/shared";
+import type { WhisperCardWorkspaceEntry } from "./gallery-workspace";
 
 /** Pagination metadata for one `/pages/whispers` list page. */
 export type WhisperListPageMetadata = {
@@ -17,8 +18,11 @@ export type WhispersIndexMetadata = {
 };
 
 export type WhispersPluginContent = {
-  /** All WhisperCard entries (date descending). */
-  entries: WhisperCardEntry[];
+  /** All Whisper Workspace entries (date descending); bodies injected via page data modules. */
+  entries: WhisperCardWorkspaceEntry[];
   /** Aliased site path of the author shell `index.mdx` / `index.md`, if present. */
   indexSource: string | null;
 };
+
+/** Runtime shape of `modules.entries` after webpack resolves `require(...).default` bodies. */
+export type WhispersPageEntriesModule = WhisperCardEntry[];

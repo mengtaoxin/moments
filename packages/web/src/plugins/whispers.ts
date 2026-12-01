@@ -6,11 +6,12 @@ import {
   addTrailingPathSeparator,
   aliasedSitePath,
   docuHash,
+  escapePath,
   normalizeUrl,
+  posixPath,
 } from "@docusaurus/utils";
-import type { WhisperCardEntry } from "@moments/shared";
 import remarkCjkSpacing from "../remark/remark-cjk-spacing";
-import { loadWhisperCardWorkspace } from "./gallery-workspace";
+import { loadWhisperCardWorkspace, type WhisperCardWorkspaceEntry } from "./gallery-workspace";
 import type {
   WhisperListPageMetadata,
   WhispersIndexMetadata,
@@ -21,6 +22,7 @@ export type {
   WhisperListPageMetadata,
   WhispersIndexMetadata,
   WhispersPluginContent,
+  WhispersPageEntriesModule,
 } from "./whispers-types";
 
 const PLUGIN_NAME = "whispers-content-plugin";
@@ -31,7 +33,7 @@ const PAGE_BASE_PATH = "page";
 const INDEX_CANDIDATES = ["index.mdx", "index.md"] as const;
 
 type PaginatedWhispers = {
-  entries: WhisperCardEntry[];
+  entries: WhisperCardWorkspaceEntry[];
   metadata: WhisperListPageMetadata;
 };
 
@@ -40,7 +42,7 @@ function paginateWhispers({
   basePageUrl,
   postsPerPage,
 }: {
-  entries: WhisperCardEntry[];
+  entries: WhisperCardWorkspaceEntry[];
   basePageUrl: string;
   postsPerPage: number;
 }): PaginatedWhispers[] {
@@ -91,6 +93,30 @@ async function resolveWhispersIndex(
   return found.find((entry) => entry !== null) ?? null;
 }
 
+/**
+ * Build a CommonJS data module that exports page `entries` with optional
+ * `body: require(<index>).default` so webpack compiles entry MDX.
+ */
+function whisperPageEntriesModuleSource(
+  entries: readonly WhisperCardWorkspaceEntry[],
+  contentPath: string,
+  siteDir: string,
+): string {
+  const objects = entries.map((entry) => {
+    const properties = [`date: ${JSON.stringify(entry.date)}`];
+    if (entry.anchorId !== undefined) {
+      properties.push(`anchorId: ${JSON.stringify(entry.anchorId)}`);
+    }
+    if (entry.bodySource !== undefined) {
+      const absoluteIndex = path.resolve(contentPath, entry.bodySource.indexRelativePath);
+      const requirePath = escapePath(aliasedSitePath(absoluteIndex, siteDir));
+      properties.push(`body: require("${requirePath}").default`);
+    }
+    return `  {\n    ${properties.join(",\n    ")},\n  }`;
+  });
+  return `module.exports = [\n${objects.join(",\n")}\n];\n`;
+}
+
 export default async function whispersPlugin(
   context: LoadContext,
 ): Promise<Plugin<WhispersPluginContent>> {
@@ -107,12 +133,14 @@ export default async function whispersPlugin(
   const contentPath = path.resolve(siteDir, "../contents/pages/whispers");
   const pluginDataDirRoot = path.join(generatedFilesDir, PLUGIN_NAME);
   const dataDir = path.join(pluginDataDirRoot, "default");
+  const aliasedSource = (source: string) =>
+    `@generated/${posixPath(path.relative(generatedFilesDir, source))}`;
 
   const contentDirs = [contentPath];
 
   const mdxLoaderItem = await createMDXLoaderItem({
     useCrossCompilerCache: siteConfig.future.faster.mdxCrossCompilerCache,
-    // No remark-gallery here: pagination injects the current page's entries via props/Context.
+    // No remark-gallery here: pagination injects the current page's entries via modules.
     remarkPlugins: [remarkCjkSpacing],
     staticDirs: siteConfig.staticDirectories.map((dir) => path.resolve(siteDir, dir)),
     siteDir,
@@ -163,6 +191,20 @@ export default async function whispersPlugin(
       const indexMetadata: WhispersIndexMetadata = { source: indexSource };
       await createData(`${docuHash(indexSource)}.json`, indexMetadata);
 
+      // MDX loader exports `metadata` from these files when compiling entry bodies.
+      await Promise.all(
+        entries.map(async (entry) => {
+          if (entry.bodySource === undefined) {
+            return;
+          }
+          const absoluteIndex = path.resolve(contentPath, entry.bodySource.indexRelativePath);
+          const aliasedIndex = aliasedSitePath(absoluteIndex, siteDir);
+          await createData(`${docuHash(aliasedIndex)}.json`, {
+            source: aliasedIndex,
+          });
+        }),
+      );
+
       const pages = paginateWhispers({
         entries,
         basePageUrl,
@@ -170,16 +212,21 @@ export default async function whispersPlugin(
       });
 
       for (const page of pages) {
+        const entriesModulePath = await createData(
+          `whispers-page-${page.metadata.page}-entries.js`,
+          whisperPageEntriesModuleSource(page.entries, contentPath, siteDir),
+        );
+
         addRoute({
           path: page.metadata.permalink,
           component: "@site/src/components/WhispersListPage/index.tsx",
           exact: true,
           modules: {
             content: indexSource,
+            entries: aliasedSource(entriesModulePath),
           },
           props: {
             metadata: page.metadata,
-            entries: page.entries,
           },
         });
       }

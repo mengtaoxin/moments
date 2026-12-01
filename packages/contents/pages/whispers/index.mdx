@@ -3,14 +3,10 @@ title: Whispers
 hide_table_of_contents: true
 ---
 
-import { Gallery, WhisperCard } from "@moments/shared";
-
-<div className="whispers-page">
+import { Gallery, TextSecondary, WhisperCard } from "@moments/shared";
 
 # Whispers
 
-<p className="whispers-lede">Short notes as a timeline, newest first.</p>
+<TextSecondary>Short notes as a timeline, newest first.</TextSecondary>
 
 <Gallery path="." card={WhisperCard} layout="stack" />
-
-</div>

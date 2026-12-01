@@ -16,8 +16,11 @@ export type ImageCardEntry = {
   title: string;
   /** `YYYY-MM-DD HH:mm:ss`; must match the entry folder name. */
   date: string;
-  /** Markdown introduction in the entry caption (below title, above date). */
-  introduction: string;
+  /**
+   * Compiled MDX default export for the entry introduction (below title, above date).
+   * Omitted when the index has no non-empty Markdown/MDX body.
+   */
+  introduction?: ComponentType;
   images: readonly GalleryEntryImage[];
 };
 
@@ -38,13 +41,16 @@ export type GameCardEntry = {
 
 /**
  * One WhisperCard under a Workspace year/stamp folder.
- * Built from `<year>/{YYYYMMDD-hhmmss}/index.*`; body is the entry markdown.
+ * Built from `<year>/{YYYYMMDD-hhmmss}/index.*`; body is the compiled MDX module.
  */
 export type WhisperCardEntry = {
   /** `YYYY-MM-DD HH:mm:ss`; must match the entry folder name. */
   date: string;
-  /** Markdown body of the whisper. */
-  body: string;
+  /**
+   * Compiled MDX default export for the whisper body.
+   * Omitted when the index has no non-empty Markdown/MDX body.
+   */
+  body?: ComponentType;
   /** In-page anchor id (e.g. `#<timestamp>`). */
   anchorId?: string;
 };

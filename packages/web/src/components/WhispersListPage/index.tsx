@@ -19,7 +19,10 @@ type IndexFrontMatter = {
 
 export type WhispersListPageProps = {
   metadata: WhisperListPageMetadata;
-  /** Current page WhisperCard entries (serialized; not MDX modules). */
+  /**
+   * Current page WhisperCard entries from the plugin data module
+   * (`body` already `require(...).default` when present).
+   */
   entries: WhisperCardEntry[];
   /** Compiled `packages/contents/pages/whispers/index.mdx` (title/lede + `<Gallery />`). */
   content: LoadedMDXContent<IndexFrontMatter, WhispersIndexMetadata>;
