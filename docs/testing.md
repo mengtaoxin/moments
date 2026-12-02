@@ -1,6 +1,6 @@
 # Testing
 
-Quality is enforced with evolving gates (static checks, production build, Playwright e2e). Behavior changes follow the [`test-driven-development`](../.agents/skills/test-driven-development/SKILL.md) skill.
+Quality is enforced with evolving gates (static checks, unit tests, production build, Playwright e2e). Behavior changes follow the [`test-driven-development`](../.agents/skills/test-driven-development/SKILL.md) skill.
 
 When a behavior change needs an automated failing check, add or extend tests in the same change and wire them into `evolving.yml` verify (unit runner and/or `e2e/`).
 
@@ -21,14 +21,23 @@ npm run verify
 That runs:
 
 1. `format:check`, `lint`, and `type-check` (`@moments/shared`, `@moments/site-specs`, and `@moments/web`)
-2. `npm run build` (Docusaurus production build → `packages/web/build`)
-3. `npm run test:e2e` (Playwright against the served build on `127.0.0.1:4173`, `baseUrl: /`)
+2. `npm run test:unit` (Node `node:test` for pure helpers)
+3. `npm run build` (Docusaurus production build → `packages/web/build`)
+4. `npm run test:e2e` (Playwright against the served build on `127.0.0.1:4173`, `baseUrl: /`)
 
 First-time / CI browser setup:
 
 ```bash
 npm run test:e2e:install
 ```
+
+## Unit
+
+```bash
+npm run test:unit
+```
+
+`node:test` files sit next to the helper they cover. The whisper date labels are `packages/web/src/components/WhisperCard/whisper-date.test.ts`.
 
 ## E2E only
 

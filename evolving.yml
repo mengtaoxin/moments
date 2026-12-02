@@ -25,6 +25,8 @@ stages:
         command: ["npm", "run", "lint"]
       - name: type-check
         command: ["npm", "run", "type-check"]
+      - name: test:unit
+        command: ["npm", "run", "test:unit"]
       - name: build
         command: ["npm", "run", "build"]
       - name: test:e2e
