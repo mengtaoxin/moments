@@ -40,6 +40,36 @@ export type GameCardEntry = {
 };
 
 /**
+ * One TvAnimeCard under a Workspace slug folder.
+ * Built from `{slug}/index.*` + referenced assets (e.g. cover).
+ */
+export type TvAnimeCardEntry = {
+  title: string;
+  url: string;
+  /** Resolved/packaged cover image URL (relative path before build inject). */
+  cover: string;
+  /** Optional explicit sort key (ascending when present). */
+  order?: number;
+  /** Optional date used for sorting when `order` is absent. */
+  date?: string;
+};
+
+/**
+ * One TvSeriesCard under a Workspace slug folder.
+ * Built from `{slug}/index.*` + referenced assets (e.g. cover).
+ */
+export type TvSeriesCardEntry = {
+  title: string;
+  url: string;
+  /** Resolved/packaged cover image URL (relative path before build inject). */
+  cover: string;
+  /** Optional explicit sort key (ascending when present). */
+  order?: number;
+  /** Optional date used for sorting when `order` is absent. */
+  date?: string;
+};
+
+/**
  * One WhisperCard under a Workspace year/stamp folder.
  * Built from `<year>/{YYYYMMDD-hhmmss}/index.*`; body is the compiled MDX module.
  */
@@ -63,16 +93,31 @@ export type GameCardProps = {
   entry: GameCardEntry;
 };
 
+export type TvAnimeCardProps = {
+  entry: TvAnimeCardEntry;
+};
+
+export type TvSeriesCardProps = {
+  entry: TvSeriesCardEntry;
+};
+
 export type WhisperCardProps = {
   entry: WhisperCardEntry;
 };
 
 /** Build-injected entry; concrete shape depends on the card loader. */
-export type GalleryEntry = ImageCardEntry | GameCardEntry | WhisperCardEntry;
+export type GalleryEntry =
+  | ImageCardEntry
+  | GameCardEntry
+  | TvAnimeCardEntry
+  | TvSeriesCardEntry
+  | WhisperCardEntry;
 
 export type GalleryCardComponent =
   | ComponentType<ImageCardProps>
   | ComponentType<GameCardProps>
+  | ComponentType<TvAnimeCardProps>
+  | ComponentType<TvSeriesCardProps>
   | ComponentType<WhisperCardProps>;
 
 /**

@@ -37,7 +37,7 @@ npm run test:e2e:install
 npm run test:unit
 ```
 
-`node:test` files sit next to the helper they cover. The whisper date labels are `packages/web/src/components/WhisperCard/whisper-date.test.ts`.
+`node:test` files sit next to the helper they cover. The whisper date labels are `packages/web/src/components/WhisperCard/whisper-date.test.ts`. TvAnime and TvSeries workspace loading is `packages/web/src/plugins/gallery-workspace.test.ts`.
 
 ## E2E only
 

@@ -89,6 +89,52 @@ test.describe("site smoke", () => {
     expect(pageErrors).toEqual([]);
   });
 
+  test("tv anime list loads", async ({ page }) => {
+    await page.goto("/pages/");
+    await page.getByRole("link", { name: "番剧" }).click();
+    await expect(page).toHaveURL(/\/pages\/tv-anime\/?$/);
+    await expect(page).toHaveTitle(/番剧/);
+
+    const link = page.getByRole("link", { name: "Your Lie in April" });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute("href", "https://www.imdb.com/title/tt3895150/");
+    await expect(link).toHaveAttribute("target", "_blank");
+
+    const image = link.locator("img");
+    await expect(image).toBeVisible();
+    const src = await image.getAttribute("src");
+    expect(src).toBeTruthy();
+    const cover = await page.request.get(new URL(src ?? "", page.url()).href);
+    expect(cover.ok()).toBe(true);
+  });
+
+  test("tv series list loads", async ({ page }) => {
+    await page.goto("/pages/");
+    await page.getByRole("link", { name: "连续剧" }).click();
+    await expect(page).toHaveURL(/\/pages\/tv-series\/?$/);
+    await expect(page).toHaveTitle(/连续剧/);
+
+    const series = [
+      { name: "Two and a Half Men", href: "https://www.imdb.com/title/tt0369179/" },
+      { name: "Legal High", href: "https://www.imdb.com/title/tt2276587/" },
+      { name: "Friends", href: "https://www.imdb.com/title/tt0108778/" },
+    ] as const;
+
+    for (const show of series) {
+      const link = page.getByRole("link", { name: show.name });
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAttribute("href", show.href);
+      await expect(link).toHaveAttribute("target", "_blank");
+    }
+
+    const image = page.getByRole("link", { name: "Friends" }).locator("img");
+    await expect(image).toBeVisible();
+    const src = await image.getAttribute("src");
+    expect(src).toBeTruthy();
+    const cover = await page.request.get(new URL(src ?? "", page.url()).href);
+    expect(cover.ok()).toBe(true);
+  });
+
   test("image gallery loads", async ({ page }) => {
     await page.goto("/pages/image-gallery/");
     await expect(page).toHaveTitle(/Gallery|Moments|Image/i);

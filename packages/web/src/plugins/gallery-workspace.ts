@@ -2,7 +2,12 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import type { ParseFrontMatter } from "@docusaurus/types";
 import { parseMarkdownFile } from "@docusaurus/utils";
-import type { GameCardEntry, GalleryEntryImage } from "@moments/shared";
+import type {
+  GameCardEntry,
+  GalleryEntryImage,
+  TvAnimeCardEntry,
+  TvSeriesCardEntry,
+} from "@moments/shared";
 import { load as loadYaml } from "js-yaml";
 
 /** Supported per-entry index basenames (exactly one required). */
@@ -17,7 +22,12 @@ export const GALLERY_INDEX_NAMES = [
 export type GalleryIndexName = (typeof GALLERY_INDEX_NAMES)[number];
 
 /** Card kinds mapped from MDX `card={Identifier}` names. */
-export type GalleryCardKind = "ImageCard" | "GameCard" | "WhisperCard";
+export type GalleryCardKind =
+  | "ImageCard"
+  | "GameCard"
+  | "TvAnimeCard"
+  | "TvSeriesCard"
+  | "WhisperCard";
 
 export type ParsedGalleryIndex = {
   /** Absolute path to the chosen index file. */
@@ -71,8 +81,8 @@ const STAMP_FOLDER_RE = /^(?<stamp>\d{8}-\d{6})$/;
 const YEAR_FOLDER_RE = /^\d{4}$/;
 /** Image file: `image-N.ext` with N starting at 0. */
 const IMAGE_FILE_RE = /^image-(?<index>\d+)\.(?<ext>[a-z0-9]+)$/i;
-/** GameCard slug folder: lowercase kebab (letters, digits, hyphen). */
-const GAME_SLUG_FOLDER_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/** Cover-link card slug folder (GameCard / TvAnimeCard / TvSeriesCard): lowercase kebab. */
+const SLUG_FOLDER_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const RASTER_EXTENSIONS = new Set(["png", "jpg", "jpeg", "gif", "webp", "avif"]);
 
@@ -83,7 +93,17 @@ type LoadedImageCardEntry = ImageCardWorkspaceEntry & {
   folderName: string;
 };
 
-type LoadedGameCardEntry = GameCardEntry & {
+type CoverLinkCardKind = "GameCard" | "TvAnimeCard" | "TvSeriesCard";
+
+type CoverLinkCardEntry = {
+  title: string;
+  url: string;
+  cover: string;
+  order?: number;
+  date?: string;
+};
+
+type LoadedCoverLinkCardEntry = CoverLinkCardEntry & {
   folderName: string;
   dateMs: number | null;
 };
@@ -592,19 +612,35 @@ export async function loadImageCardWorkspace(
   });
 }
 
-async function loadGameCardEntry(
+function slugExample(cardKind: CoverLinkCardKind): string {
+  switch (cardKind) {
+    case "GameCard":
+      return "raging-loop";
+    case "TvAnimeCard":
+      return "your-lie-in-april";
+    case "TvSeriesCard":
+      return "friends";
+    default: {
+      const unexpected: never = cardKind;
+      return String(unexpected);
+    }
+  }
+}
+
+async function loadCoverLinkCardEntry(
+  cardKind: CoverLinkCardKind,
   workspacePath: string,
   folderName: string,
   parseFrontMatter: ParseFrontMatter,
-): Promise<LoadedGameCardEntry> {
+): Promise<LoadedCoverLinkCardEntry> {
   const relativeEntry = path.posix.join(path.basename(workspacePath), folderName);
-  const label = `GameCard ${relativeEntry}`;
+  const label = `${cardKind} ${relativeEntry}`;
   const entryDir = path.join(workspacePath, folderName);
 
-  if (!GAME_SLUG_FOLDER_RE.test(folderName)) {
+  if (!SLUG_FOLDER_RE.test(folderName)) {
     throw new Error(
-      `GameCard workspace ${workspacePath}: invalid entry folder "${folderName}" ` +
-        `(expected lowercase kebab slug, e.g. raging-loop).`,
+      `${cardKind} workspace ${workspacePath}: invalid entry folder "${folderName}" ` +
+        `(expected lowercase kebab slug, e.g. ${slugExample(cardKind)}).`,
     );
   }
 
@@ -635,7 +671,7 @@ async function loadGameCardEntry(
 
   const cover = assetPathRelativeToWorkspace(workspacePath, absoluteCover);
 
-  const entry: LoadedGameCardEntry = {
+  const entry: LoadedCoverLinkCardEntry = {
     title,
     url,
     cover,
@@ -651,7 +687,10 @@ async function loadGameCardEntry(
   return entry;
 }
 
-function compareGameCardEntries(a: LoadedGameCardEntry, b: LoadedGameCardEntry): number {
+function compareCoverLinkCardEntries(
+  a: LoadedCoverLinkCardEntry,
+  b: LoadedCoverLinkCardEntry,
+): number {
   const aHasOrder = a.order !== undefined;
   const bHasOrder = b.order !== undefined;
   if (aHasOrder && bHasOrder) {
@@ -677,6 +716,44 @@ function compareGameCardEntries(a: LoadedGameCardEntry, b: LoadedGameCardEntry):
   return a.folderName.localeCompare(b.folderName);
 }
 
+function toCoverLinkCardEntry(loaded: LoadedCoverLinkCardEntry): CoverLinkCardEntry {
+  const entry: CoverLinkCardEntry = {
+    title: loaded.title,
+    url: loaded.url,
+    cover: loaded.cover,
+  };
+  if (loaded.order !== undefined) {
+    entry.order = loaded.order;
+  }
+  if (loaded.date !== undefined) {
+    entry.date = loaded.date;
+  }
+  return entry;
+}
+
+/**
+ * Discover GameCard, TvAnimeCard, or TvSeriesCard entries under a Workspace.
+ * `cover` values are posix paths relative to the workspace root.
+ * Sort: optional `order` asc, then optional `date` desc, else stable by slug.
+ */
+async function loadCoverLinkCardWorkspace(
+  cardKind: CoverLinkCardKind,
+  workspacePath: string,
+  parseFrontMatter: ParseFrontMatter,
+): Promise<CoverLinkCardEntry[]> {
+  const absoluteWorkspace = path.resolve(workspacePath);
+  const folderNames = await listGalleryEntryFolders(absoluteWorkspace, cardKind);
+
+  const loaded = await Promise.all(
+    folderNames.map((folderName) =>
+      loadCoverLinkCardEntry(cardKind, absoluteWorkspace, folderName, parseFrontMatter),
+    ),
+  );
+
+  loaded.sort(compareCoverLinkCardEntries);
+  return loaded.map(toCoverLinkCardEntry);
+}
+
 /**
  * Discover GameCard entries under a Workspace.
  * `cover` values are posix paths relative to the workspace root.
@@ -686,27 +763,31 @@ export async function loadGameCardWorkspace(
   workspacePath: string,
   parseFrontMatter: ParseFrontMatter,
 ): Promise<GameCardEntry[]> {
-  const absoluteWorkspace = path.resolve(workspacePath);
-  const folderNames = await listGalleryEntryFolders(absoluteWorkspace, "GameCard");
+  return loadCoverLinkCardWorkspace("GameCard", workspacePath, parseFrontMatter);
+}
 
-  const loaded = await Promise.all(
-    folderNames.map((folderName) =>
-      loadGameCardEntry(absoluteWorkspace, folderName, parseFrontMatter),
-    ),
-  );
+/**
+ * Discover TvAnimeCard entries under a Workspace.
+ * Same slug + title/url/cover contract as GameCard.
+ * Sort: optional `order` asc, then optional `date` desc, else stable by slug.
+ */
+export async function loadTvAnimeCardWorkspace(
+  workspacePath: string,
+  parseFrontMatter: ParseFrontMatter,
+): Promise<TvAnimeCardEntry[]> {
+  return loadCoverLinkCardWorkspace("TvAnimeCard", workspacePath, parseFrontMatter);
+}
 
-  loaded.sort(compareGameCardEntries);
-
-  return loaded.map(({ title, url, cover, order, date }) => {
-    const entry: GameCardEntry = { title, url, cover };
-    if (order !== undefined) {
-      entry.order = order;
-    }
-    if (date !== undefined) {
-      entry.date = date;
-    }
-    return entry;
-  });
+/**
+ * Discover TvSeriesCard entries under a Workspace.
+ * Same slug + title/url/cover contract as TvAnimeCard.
+ * Sort: optional `order` asc, then optional `date` desc, else stable by slug.
+ */
+export async function loadTvSeriesCardWorkspace(
+  workspacePath: string,
+  parseFrontMatter: ParseFrontMatter,
+): Promise<TvSeriesCardEntry[]> {
+  return loadCoverLinkCardWorkspace("TvSeriesCard", workspacePath, parseFrontMatter);
 }
 
 async function loadWhisperCardEntry(
@@ -816,6 +897,8 @@ export async function loadWhisperCardWorkspace(
 export type GalleryWorkspaceEntries = {
   ImageCard: ImageCardWorkspaceEntry[];
   GameCard: GameCardEntry[];
+  TvAnimeCard: TvAnimeCardEntry[];
+  TvSeriesCard: TvSeriesCardEntry[];
   WhisperCard: WhisperCardWorkspaceEntry[];
 };
 
@@ -836,6 +919,16 @@ export async function loadGalleryWorkspace<K extends GalleryCardKind>(
       )) as GalleryWorkspaceEntries[K];
     case "GameCard":
       return (await loadGameCardWorkspace(
+        workspacePath,
+        parseFrontMatter,
+      )) as GalleryWorkspaceEntries[K];
+    case "TvAnimeCard":
+      return (await loadTvAnimeCardWorkspace(
+        workspacePath,
+        parseFrontMatter,
+      )) as GalleryWorkspaceEntries[K];
+    case "TvSeriesCard":
+      return (await loadTvSeriesCardWorkspace(
         workspacePath,
         parseFrontMatter,
       )) as GalleryWorkspaceEntries[K];

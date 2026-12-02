@@ -5,6 +5,8 @@ import type {
   GalleryProps,
   GameCardEntry,
   ImageCardEntry,
+  TvAnimeCardEntry,
+  TvSeriesCardEntry,
   WhisperCardEntry,
 } from "@moments/shared/types";
 import styles from "./styles.module.css";
@@ -47,8 +49,8 @@ function galleryEntryKey(entry: GalleryEntry): string {
   if (isWhisperCardEntry(entry)) {
     return entry.anchorId ?? entry.date;
   }
-  const game = entry as GameCardEntry;
-  return `${game.title}:${game.url}`;
+  const link = entry as GameCardEntry | TvAnimeCardEntry | TvSeriesCardEntry;
+  return `${link.title}:${link.url}`;
 }
 
 type CardRenderer = ComponentType<{ entry: GalleryEntry }>;

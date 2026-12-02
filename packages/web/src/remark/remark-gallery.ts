@@ -1,7 +1,7 @@
 import path from "node:path";
 import { escapePath, getFileLoaderUtils, posixPath } from "@docusaurus/utils";
 import type { ParseFrontMatter } from "@docusaurus/types";
-import type { GameCardEntry } from "@moments/shared";
+import type { GameCardEntry, TvAnimeCardEntry, TvSeriesCardEntry } from "@moments/shared";
 import type { Root } from "mdast";
 import type { Expression, Program } from "estree";
 import type {
@@ -22,7 +22,16 @@ import {
 
 type GalleryJsxNode = MdxJsxFlowElement | MdxJsxTextElement;
 
-const KNOWN_CARD_KINDS = new Set<GalleryCardKind>(["ImageCard", "GameCard", "WhisperCard"]);
+const KNOWN_CARD_KINDS = new Set<GalleryCardKind>([
+  "ImageCard",
+  "GameCard",
+  "TvAnimeCard",
+  "TvSeriesCard",
+  "WhisperCard",
+]);
+
+const CARD_REFERENCE_HINT =
+  "card={ImageCard}, card={GameCard}, card={TvAnimeCard}, card={TvSeriesCard}, or card={WhisperCard}";
 
 const parseFrontMatter: ParseFrontMatter = async (params) => params.defaultParseFrontMatter(params);
 
@@ -75,7 +84,7 @@ function getCardIdentifier(node: GalleryJsxNode, mdxFilePath: string): string {
     if (typeof attribute.value === "string") {
       throw new Error(
         `Gallery in ${mdxFilePath}: "card" must be a component reference ` +
-          `(card={ImageCard}, card={GameCard}, or card={WhisperCard}), not a string.`,
+          `(${CARD_REFERENCE_HINT}), not a string.`,
       );
     }
     if (attribute.value.type === "mdxJsxAttributeValueExpression" && attribute.value.data?.estree) {
@@ -86,14 +95,12 @@ function getCardIdentifier(node: GalleryJsxNode, mdxFilePath: string): string {
       }
     }
     throw new Error(
-      `Gallery in ${mdxFilePath}: "card" must be a JSX identifier ` +
-        `(card={ImageCard}, card={GameCard}, or card={WhisperCard}).`,
+      `Gallery in ${mdxFilePath}: "card" must be a JSX identifier ` + `(${CARD_REFERENCE_HINT}).`,
     );
   }
 
   throw new Error(
-    `Gallery in ${mdxFilePath}: missing required "card" prop ` +
-      `(card={ImageCard}, card={GameCard}, or card={WhisperCard}).`,
+    `Gallery in ${mdxFilePath}: missing required "card" prop ` + `(${CARD_REFERENCE_HINT}).`,
   );
 }
 
@@ -209,8 +216,8 @@ async function imageCardEntriesToEstree(
   };
 }
 
-async function gameCardEntriesToEstree(
-  entries: readonly GameCardEntry[],
+async function coverLinkEntriesToEstree(
+  entries: readonly (GameCardEntry | TvAnimeCardEntry | TvSeriesCardEntry)[],
   mdxFilePath: string,
   workspacePath: string,
   imageLoaderPrefix: string,
@@ -292,9 +299,9 @@ async function entriesToEstree(
       imageLoaderPrefix,
     );
   }
-  if (cardKind === "GameCard") {
-    return gameCardEntriesToEstree(
-      entries as GameCardEntry[],
+  if (cardKind === "GameCard" || cardKind === "TvAnimeCard" || cardKind === "TvSeriesCard") {
+    return coverLinkEntriesToEstree(
+      entries as (GameCardEntry | TvAnimeCardEntry | TvSeriesCardEntry)[],
       mdxFilePath,
       workspacePath,
       imageLoaderPrefix,

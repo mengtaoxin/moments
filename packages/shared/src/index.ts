@@ -9,8 +9,20 @@ export type {
   ImageCardEntry,
   ImageCardProps,
   TextSecondaryProps,
+  TvAnimeCardEntry,
+  TvAnimeCardProps,
+  TvSeriesCardEntry,
+  TvSeriesCardProps,
   WhisperCardEntry,
   WhisperCardProps,
   WhispersPageMetadata,
 } from "./types";
-export { Gallery, GameCard, ImageCard, TextSecondary, WhisperCard } from "./mdx";
+export {
+  Gallery,
+  GameCard,
+  ImageCard,
+  TextSecondary,
+  TvAnimeCard,
+  TvSeriesCard,
+  WhisperCard,
+} from "./mdx";

@@ -86,10 +86,18 @@ const config: Config = {
           routeBasePath: "pages",
           sidebarPath: "./sidebars.ts",
           // Exclude Gallery Workspace entry folders so entry index.* files
-          // under pages/image-gallery/ and pages/games/ are not docs routes
-          // (keep each page index.mdx). Exclude entire whispers/** so the
-          // whispers list plugin owns /pages/whispers (+ /page/N).
-          exclude: [...GlobExcludeDefault, "image-gallery/*/**", "games/*/**", "whispers/**"],
+          // under pages/image-gallery/, pages/games/, pages/tv-anime/, and
+          // pages/tv-series/ are not docs routes (keep each page index.mdx).
+          // Exclude entire whispers/** so the whispers list plugin owns
+          // /pages/whispers (+ /page/N).
+          exclude: [
+            ...GlobExcludeDefault,
+            "image-gallery/*/**",
+            "games/*/**",
+            "tv-anime/*/**",
+            "tv-series/*/**",
+            "whispers/**",
+          ],
           remarkPlugins: [remarkCjkSpacing, remarkGallery],
         },
         blog: {
