@@ -118,6 +118,8 @@ const config: Config = {
     "./src/plugins/homepage.ts",
     "./src/plugins/shared-alias.ts",
     "./src/plugins/whispers.ts",
+    // After content plugins so their MDX rules are already on the webpack config.
+    "./src/plugins/mdx-partial-front-matter.ts",
   ],
 
   themeConfig: {
