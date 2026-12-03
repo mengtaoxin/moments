@@ -1,6 +1,6 @@
 ---
-title: 肖像 · 黄昏
+title: Portrait · Dusk
 date: 2026-11-26 18:00:00
 ---
 
-金色黄昏光线下的少女肖像。
+A portrait of a girl in golden dusk light.

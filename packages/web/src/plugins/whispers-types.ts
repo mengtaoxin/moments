@@ -1,5 +1,5 @@
 import type { WhisperCardEntry } from "@moments/shared";
-import type { WhisperCardWorkspaceEntry } from "./gallery-workspace";
+import type { WhisperCardResolvedEntry } from "../about/resolve-whisper-about";
 
 /** Pagination metadata for one `/pages/whispers` list page. */
 export type WhisperListPageMetadata = {
@@ -18,8 +18,8 @@ export type WhispersIndexMetadata = {
 };
 
 export type WhispersPluginContent = {
-  /** All Whisper Workspace entries (date descending); bodies injected via page data modules. */
-  entries: WhisperCardWorkspaceEntry[];
+  /** All whisper entries after about resolution (date descending). */
+  entries: WhisperCardResolvedEntry[];
   /** Aliased site path of the author shell `index.mdx` / `index.md`, if present. */
   indexSource: string | null;
 };

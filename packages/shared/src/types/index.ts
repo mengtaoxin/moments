@@ -1,4 +1,5 @@
 export type {
+  AboutLink,
   GalleryCardComponent,
   GalleryEntry,
   GalleryEntryImage,

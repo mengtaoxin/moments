@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useId, useState, type ComponentType, type ReactNode } from "react";
 import { clsx } from "clsx";
+import useBrokenLinks from "@docusaurus/useBrokenLinks";
 import MDXContent from "@theme/MDXContent";
 import type { ImageCardEntry, ImageCardProps } from "@moments/shared/types";
+import { formatImageCardDate } from "./image-card-date.ts";
 import styles from "./styles.module.css";
 
 export type { ImageCardEntry, ImageCardProps };
@@ -15,21 +17,11 @@ function dateTimeValue(date: string): string {
   return date.replace(" ", "T");
 }
 
-/** Soft exhibition label: `YYYY-MM-DD HH:mm:ss` → `YYYY年M月D日`. */
-function formatEntryDate(date: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(date);
-  if (!match) {
-    return date;
-  }
-  const [, year, month, day] = match;
-  return `${year}年${Number(month)}月${Number(day)}日`;
-}
-
 function imageAlt(entryTitle: string, index: number, total: number): string {
   if (total <= 1) {
     return entryTitle;
   }
-  return `${entryTitle}（${index + 1}/${total}）`;
+  return `${entryTitle} (${index + 1}/${total})`;
 }
 
 function EntryIntroduction({ Introduction }: { Introduction: ComponentType }): ReactNode {
@@ -49,7 +41,8 @@ type EntryLightboxState = number | null;
  * Lightbox navigation stays within this card's images.
  */
 export function ImageCard({ entry }: ImageCardProps): ReactNode {
-  const { title, date, introduction, images } = entry;
+  const { title, date, introduction, images, stamp } = entry;
+  useBrokenLinks().collectAnchor(stamp);
   const [activeIndex, setActiveIndex] = useState<EntryLightboxState>(null);
   const titleId = useId();
   const isOpen = activeIndex !== null;
@@ -98,7 +91,7 @@ export function ImageCard({ entry }: ImageCardProps): ReactNode {
   }
 
   return (
-    <section className={styles.entry} aria-labelledby={titleId}>
+    <section id={stamp} className={styles.entry} aria-labelledby={titleId}>
       <ul className={styles.grid}>
         {images.map((image, index) => {
           const alt = imageAlt(title, index, imageCount);
@@ -108,7 +101,7 @@ export function ImageCard({ entry }: ImageCardProps): ReactNode {
                 type="button"
                 className={styles.trigger}
                 onClick={() => setActiveIndex(index)}
-                aria-label={`查看大图：${alt}`}
+                aria-label={`View larger image: ${alt}`}
               >
                 <div className={styles.frame}>
                   <img
@@ -136,7 +129,7 @@ export function ImageCard({ entry }: ImageCardProps): ReactNode {
         </h2>
         {introduction ? <EntryIntroduction Introduction={introduction} /> : null}
         <time className={styles.entryDate} dateTime={dateTimeValue(date)}>
-          {formatEntryDate(date)}
+          {formatImageCardDate(date)}
         </time>
       </footer>
 
@@ -148,7 +141,7 @@ export function ImageCard({ entry }: ImageCardProps): ReactNode {
           aria-label={imageAlt(title, activeIndex, imageCount)}
           onClick={close}
         >
-          <button type="button" className={styles.close} onClick={close} aria-label="关闭">
+          <button type="button" className={styles.close} onClick={close} aria-label="Close">
             ×
           </button>
 
@@ -161,7 +154,7 @@ export function ImageCard({ entry }: ImageCardProps): ReactNode {
                   event.stopPropagation();
                   showPrev();
                 }}
-                aria-label="上一张"
+                aria-label="Previous image"
               >
                 ‹
               </button>
@@ -172,7 +165,7 @@ export function ImageCard({ entry }: ImageCardProps): ReactNode {
                   event.stopPropagation();
                   showNext();
                 }}
-                aria-label="下一张"
+                aria-label="Next image"
               >
                 ›
               </button>

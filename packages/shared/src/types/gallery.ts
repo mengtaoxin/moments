@@ -16,6 +16,8 @@ export type ImageCardEntry = {
   title: string;
   /** `YYYY-MM-DD HH:mm:ss`; must match the entry folder name. */
   date: string;
+  /** Entry folder name `{YYYYMMDD-hhmmss}`. Section id on the image gallery page. */
+  stamp: string;
   /**
    * Compiled MDX default export for the entry introduction (below title, above date).
    * Omitted when the index has no non-empty Markdown/MDX body.
@@ -33,6 +35,8 @@ export type GameCardEntry = {
   url: string;
   /** Resolved/packaged cover image URL (relative path before build inject). */
   cover: string;
+  /** Entry folder name. Section id on the games page. */
+  slug: string;
   /** Optional explicit sort key (ascending when present). */
   order?: number;
   /** Optional date used for sorting when `order` is absent. */
@@ -48,6 +52,8 @@ export type TvAnimeCardEntry = {
   url: string;
   /** Resolved/packaged cover image URL (relative path before build inject). */
   cover: string;
+  /** Entry folder name. Section id on the tv-anime page. */
+  slug: string;
   /** Optional explicit sort key (ascending when present). */
   order?: number;
   /** Optional date used for sorting when `order` is absent. */
@@ -63,10 +69,24 @@ export type TvSeriesCardEntry = {
   url: string;
   /** Resolved/packaged cover image URL (relative path before build inject). */
   cover: string;
+  /** Entry folder name. Section id on the tv-series page. */
+  slug: string;
   /** Optional explicit sort key (ascending when present). */
   order?: number;
   /** Optional date used for sorting when `order` is absent. */
   date?: string;
+};
+
+/**
+ * One resolved whisper `about` target, shown on the card.
+ * Authors write opaque ref strings; kind modules in the web package produce this.
+ */
+export type AboutLink = {
+  label: string;
+  /** Site path starting with `/`, optional hash, no `baseUrl`. */
+  href: string;
+  /** Webpack-processed image URL. Omitted when the target has no image. */
+  image?: string;
 };
 
 /**
@@ -83,6 +103,12 @@ export type WhisperCardEntry = {
   body?: ComponentType;
   /** In-page anchor id (e.g. `#<timestamp>`). */
   anchorId?: string;
+  /**
+   * Resolved about links in author order.
+   * Omitted when the entry has no `about` front matter.
+   * Injected at build time; absent until the about resolver runs.
+   */
+  about?: readonly AboutLink[];
 };
 
 export type ImageCardProps = {

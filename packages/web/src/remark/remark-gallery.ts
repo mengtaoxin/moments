@@ -13,12 +13,16 @@ import type {
 import type { Plugin, Transformer } from "unified";
 import { visit } from "unist-util-visit";
 import {
+  contentsRootForWhisperWorkspace,
+  resolveWhisperCardAbout,
+} from "../about/resolve-whisper-about";
+import {
   loadGalleryWorkspace,
   type GalleryCardKind,
   type GalleryWorkspaceEntries,
   type ImageCardWorkspaceEntry,
-  type WhisperCardWorkspaceEntry,
 } from "../plugins/gallery-workspace";
+import { whisperCardEntriesToEstree } from "./whisper-card-estree";
 
 type GalleryJsxNode = MdxJsxFlowElement | MdxJsxTextElement;
 
@@ -186,6 +190,7 @@ async function imageCardEntriesToEstree(
       const properties = [
         property("title", valueToEstree(entry.title) as Expression),
         property("date", valueToEstree(entry.date) as Expression),
+        property("stamp", valueToEstree(entry.stamp) as Expression),
         property("images", {
           type: "ArrayExpression",
           elements: entry.images.map((image) => {
@@ -233,6 +238,7 @@ async function coverLinkEntriesToEstree(
       const properties = [
         property("title", valueToEstree(entry.title) as Expression),
         property("url", valueToEstree(entry.url) as Expression),
+        property("slug", valueToEstree(entry.slug) as Expression),
         property("cover", assetRequireExpression(requireString)),
       ];
       if (entry.order !== undefined) {
@@ -240,41 +246,6 @@ async function coverLinkEntriesToEstree(
       }
       if (entry.date !== undefined) {
         properties.push(property("date", valueToEstree(entry.date) as Expression));
-      }
-      return {
-        type: "ObjectExpression",
-        properties,
-      };
-    }),
-  };
-}
-
-/**
- * WhisperCard entries: date / optional anchorId / optional MDX `body` via
- * `require(index).default` (same relative-path pattern as ImageCard introduction).
- */
-async function whisperCardEntriesToEstree(
-  entries: readonly WhisperCardWorkspaceEntry[],
-  mdxFilePath: string,
-  workspacePath: string,
-): Promise<Expression> {
-  const { valueToEstree } = await import("estree-util-value-to-estree");
-  const mdxDir = path.dirname(mdxFilePath);
-
-  return {
-    type: "ArrayExpression",
-    elements: entries.map((entry) => {
-      const properties = [property("date", valueToEstree(entry.date) as Expression)];
-      if (entry.anchorId !== undefined) {
-        properties.push(property("anchorId", valueToEstree(entry.anchorId) as Expression));
-      }
-      if (entry.bodySource !== undefined) {
-        const relativeIndexPath = toRequireRelativePath(
-          mdxDir,
-          workspacePath,
-          entry.bodySource.indexRelativePath,
-        );
-        properties.push(property("body", assetRequireExpression(escapePath(relativeIndexPath))));
       }
       return {
         type: "ObjectExpression",
@@ -307,10 +278,8 @@ async function entriesToEstree(
       imageLoaderPrefix,
     );
   }
-  return whisperCardEntriesToEstree(
-    entries as WhisperCardWorkspaceEntry[],
-    mdxFilePath,
-    workspacePath,
+  throw new Error(
+    `Gallery in ${mdxFilePath}: WhisperCard entries are injected only after about is resolved.`,
   );
 }
 
@@ -334,6 +303,21 @@ function toAttributeValueExpression(expression: Expression): MdxJsxAttributeValu
   };
 }
 
+function setEntriesAttribute(node: GalleryJsxNode, entriesExpression: Expression): void {
+  const entriesAttribute: MdxJsxAttribute = {
+    type: "mdxJsxAttribute",
+    name: "entries",
+    value: toAttributeValueExpression(entriesExpression),
+  };
+
+  node.attributes = [
+    ...node.attributes.filter(
+      (attribute) => !(attribute.type === "mdxJsxAttribute" && attribute.name === "entries"),
+    ),
+    entriesAttribute,
+  ];
+}
+
 async function injectEntriesAttribute(
   node: GalleryJsxNode,
   cardKind: GalleryCardKind,
@@ -349,18 +333,7 @@ async function injectEntriesAttribute(
     workspacePath,
     imageLoaderPrefix,
   );
-  const entriesAttribute: MdxJsxAttribute = {
-    type: "mdxJsxAttribute",
-    name: "entries",
-    value: toAttributeValueExpression(entriesExpression),
-  };
-
-  node.attributes = [
-    ...node.attributes.filter(
-      (attribute) => !(attribute.type === "mdxJsxAttribute" && attribute.name === "entries"),
-    ),
-    entriesAttribute,
-  ];
+  setEntriesAttribute(node, entriesExpression);
 }
 
 /**
@@ -406,6 +379,19 @@ const remarkGallery: Plugin<[], Root> = function remarkGallery(): Transformer<Ro
         const cardKind = parseCardKind(cardName, mdxFilePath);
 
         const workspacePath = path.resolve(path.dirname(mdxFilePath), galleryPath);
+        if (cardKind === "WhisperCard") {
+          const loaded = await loadGalleryWorkspace(workspacePath, cardKind, parseFrontMatter);
+          const resolved = await resolveWhisperCardAbout(loaded, {
+            contentsRoot: contentsRootForWhisperWorkspace(workspacePath),
+            parseFrontMatter,
+          });
+          setEntriesAttribute(
+            node,
+            whisperCardEntriesToEstree(resolved, mdxFilePath, workspacePath, imageLoaderPrefix),
+          );
+          return;
+        }
+
         const entries = await loadGalleryWorkspace(workspacePath, cardKind, parseFrontMatter);
         await injectEntriesAttribute(
           node,

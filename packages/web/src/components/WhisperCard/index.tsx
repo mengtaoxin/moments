@@ -1,7 +1,9 @@
 import { useState, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
 import { clsx } from "clsx";
+import Link from "@docusaurus/Link";
+import useBrokenLinks from "@docusaurus/useBrokenLinks";
 import MDXContent from "@theme/MDXContent";
-import type { WhisperCardEntry, WhisperCardProps } from "@moments/shared/types";
+import type { AboutLink, WhisperCardEntry, WhisperCardProps } from "@moments/shared/types";
 import {
   parseWhisperDate,
   whisperDateTimeValue,
@@ -67,18 +69,36 @@ function EntryBody({ Body }: { Body: ComponentType }): ReactNode {
   );
 }
 
+function AboutLinks({ about }: { about: readonly AboutLink[] }): ReactNode {
+  return (
+    <div className={styles.about} role="group" aria-label="About">
+      {about.map((link) => (
+        <Link key={link.href} className={styles.aboutLink} to={link.href}>
+          {link.image !== undefined ? (
+            <img className={styles.aboutImage} src={link.image} alt="" />
+          ) : null}
+          {link.label}
+        </Link>
+      ))}
+    </div>
+  );
+}
+
 /**
- * One Workspace whisper entry: one date line + optional compiled MDX body.
- * Body CJK spacing comes from the whispers plugin MDX loader (`remark-cjk-spacing`).
+ * One Workspace whisper entry: date line, optional compiled MDX body, then
+ * optional about links. Body CJK spacing comes from the whispers plugin MDX
+ * loader (`remark-cjk-spacing`).
  */
 export function WhisperCard({ entry }: WhisperCardProps): ReactNode {
-  const { date, body, anchorId } = entry;
+  const { date, body, anchorId, about } = entry;
   const id = anchorId ?? date.replace(/[\s:]/g, "");
+  useBrokenLinks().collectAnchor(id);
 
   return (
     <article id={id} className={styles.entry}>
       <WhisperDateLine date={date} />
       {body ? <EntryBody Body={body} /> : null}
+      {about !== undefined && about.length > 0 ? <AboutLinks about={about} /> : null}
     </article>
   );
 }

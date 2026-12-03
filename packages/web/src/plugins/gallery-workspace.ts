@@ -56,6 +56,8 @@ export type GalleryMdxBodySource = {
 export type ImageCardWorkspaceEntry = {
   title: string;
   date: string;
+  /** Entry folder name `{YYYYMMDD-hhmmss}`. */
+  stamp: string;
   images: readonly GalleryEntryImage[];
   /** Present only for Markdown/MDX indexes with a non-empty body. */
   introductionSource?: GalleryMdxBodySource;
@@ -64,13 +66,24 @@ export type ImageCardWorkspaceEntry = {
 /**
  * WhisperCard Workspace load result (Node / build time).
  * Downstream injects `body` via `require(bodySource.indexRelativePath).default`.
+ * `aboutRefs` are raw author strings. `resolveWhisperCardAbout` turns them into links.
  */
 export type WhisperCardWorkspaceEntry = {
   date: string;
   /** In-page anchor id (e.g. stamp folder name). */
   anchorId?: string;
+  /**
+   * Posix path of the entry index relative to the whisper workspace.
+   * Present even when the body is empty, so later errors can name the file.
+   */
+  indexRelativePath: string;
   /** Present only for Markdown/MDX indexes with a non-empty body. */
   bodySource?: GalleryMdxBodySource;
+  /**
+   * Raw `about` refs in author order. Not resolved to site links.
+   * Omitted when front matter has no `about`.
+   */
+  aboutRefs?: readonly string[];
 };
 
 /** Front matter `date` must be exactly this shape (local wall time, no timezone). */
@@ -90,20 +103,21 @@ const GALLERY_INDEX_NAME_SET = new Set<string>(GALLERY_INDEX_NAMES);
 
 type LoadedImageCardEntry = ImageCardWorkspaceEntry & {
   dateMs: number;
-  folderName: string;
 };
 
-type CoverLinkCardKind = "GameCard" | "TvAnimeCard" | "TvSeriesCard";
+export type CoverLinkCardKind = "GameCard" | "TvAnimeCard" | "TvSeriesCard";
 
 type CoverLinkCardEntry = {
   title: string;
   url: string;
   cover: string;
+  /** Entry folder name. Section id on the collection page. */
+  slug: string;
   order?: number;
   date?: string;
 };
 
-type LoadedCoverLinkCardEntry = CoverLinkCardEntry & {
+type LoadedCoverLinkCardEntry = Omit<CoverLinkCardEntry, "slug"> & {
   folderName: string;
   dateMs: number | null;
 };
@@ -226,6 +240,47 @@ function parseRequiredString(raw: unknown, field: string, label: string): string
     throw new Error(`${label}: "${field}" is required (non-empty string).`);
   }
   return raw.trim();
+}
+
+/**
+ * Read whisper `about` as a non-empty list of unique trimmed strings, or absent.
+ * Does not check that a ref names a real site resource.
+ */
+function parseWhisperAboutRefs(
+  raw: unknown,
+  label: string,
+  indexRelativePath: string,
+): readonly string[] | undefined {
+  if (raw === undefined || raw === null) {
+    return undefined;
+  }
+
+  if (!Array.isArray(raw) || raw.length === 0) {
+    throw new Error(
+      `${label}: "about" must be a non-empty list of non-empty strings ` +
+        `(${indexRelativePath}, got ${JSON.stringify(raw)}).`,
+    );
+  }
+
+  const refs: string[] = [];
+  const seen = new Set<string>();
+  for (const item of raw) {
+    if (typeof item !== "string" || item.trim() === "") {
+      throw new Error(
+        `${label}: "about" must contain only non-empty strings ` +
+          `(${indexRelativePath}, got ${JSON.stringify(item)}).`,
+      );
+    }
+    const ref = item.trim();
+    if (seen.has(ref)) {
+      throw new Error(
+        `${label}: "about" contains a duplicate ref ${JSON.stringify(ref)} (${indexRelativePath}).`,
+      );
+    }
+    seen.add(ref);
+    refs.push(ref);
+  }
+  return refs;
 }
 
 function parseOptionalOrder(raw: unknown, label: string): number | undefined {
@@ -572,13 +627,43 @@ async function loadImageCardEntry(
     title,
     date,
     dateMs,
-    folderName,
+    stamp: folderName,
     images,
   };
   if (introductionSource !== undefined) {
     entry.introductionSource = introductionSource;
   }
   return entry;
+}
+
+export type ImageCardEntryFile = {
+  title: string;
+  /** Entry folder name `{YYYYMMDD-hhmmss}`. */
+  stamp: string;
+  /** Absolute filesystem path of `image-0`. */
+  imageAbsolutePath: string;
+};
+
+/**
+ * Load one ImageCard entry by stamp folder.
+ * `imageAbsolutePath` is absolute so a later step can `require` it.
+ */
+export async function loadImageCardEntryFile(
+  workspacePath: string,
+  folderName: string,
+  parseFrontMatter: ParseFrontMatter,
+): Promise<ImageCardEntryFile> {
+  const absoluteWorkspace = path.resolve(workspacePath);
+  const loaded = await loadImageCardEntry(absoluteWorkspace, folderName, parseFrontMatter);
+  const first = loaded.images[0];
+  if (first === undefined) {
+    throw new Error(`ImageCard ${folderName}: no images found (need at least image-0.<ext>).`);
+  }
+  return {
+    title: loaded.title,
+    stamp: loaded.stamp,
+    imageAbsolutePath: path.resolve(absoluteWorkspace, first.src),
+  };
 }
 
 /**
@@ -603,8 +688,8 @@ export async function loadImageCardWorkspace(
 
   loaded.sort((a, b) => b.dateMs - a.dateMs);
 
-  return loaded.map(({ title, date, images, introductionSource }) => {
-    const entry: ImageCardWorkspaceEntry = { title, date, images };
+  return loaded.map(({ title, date, stamp, images, introductionSource }) => {
+    const entry: ImageCardWorkspaceEntry = { title, date, stamp, images };
     if (introductionSource !== undefined) {
       entry.introductionSource = introductionSource;
     }
@@ -687,6 +772,38 @@ async function loadCoverLinkCardEntry(
   return entry;
 }
 
+export type CoverLinkEntryFile = {
+  title: string;
+  /** Entry folder name. Section id on the collection page. */
+  slug: string;
+  /** Absolute filesystem path of the cover image. */
+  coverAbsolutePath: string;
+};
+
+/**
+ * Load one GameCard, TvAnimeCard, or TvSeriesCard entry by slug folder.
+ * `coverAbsolutePath` is absolute so a later step can `require` it.
+ */
+export async function loadCoverLinkEntry(
+  cardKind: CoverLinkCardKind,
+  workspacePath: string,
+  folderName: string,
+  parseFrontMatter: ParseFrontMatter,
+): Promise<CoverLinkEntryFile> {
+  const absoluteWorkspace = path.resolve(workspacePath);
+  const loaded = await loadCoverLinkCardEntry(
+    cardKind,
+    absoluteWorkspace,
+    folderName,
+    parseFrontMatter,
+  );
+  return {
+    title: loaded.title,
+    slug: loaded.folderName,
+    coverAbsolutePath: path.resolve(absoluteWorkspace, loaded.cover),
+  };
+}
+
 function compareCoverLinkCardEntries(
   a: LoadedCoverLinkCardEntry,
   b: LoadedCoverLinkCardEntry,
@@ -721,6 +838,7 @@ function toCoverLinkCardEntry(loaded: LoadedCoverLinkCardEntry): CoverLinkCardEn
     title: loaded.title,
     url: loaded.url,
     cover: loaded.cover,
+    slug: loaded.folderName,
   };
   if (loaded.order !== undefined) {
     entry.order = loaded.order;
@@ -828,15 +946,21 @@ async function loadWhisperCardEntry(
   }
 
   const bodySource = galleryMdxBodySourceFromParsed(workspacePath, parsed);
+  const indexRelativePath = assetPathRelativeToWorkspace(workspacePath, parsed.indexPath);
+  const aboutRefs = parseWhisperAboutRefs(parsed.data.about, label, indexRelativePath);
 
   const entry: LoadedWhisperCardEntry = {
     date,
     dateMs,
     folderName: stampFolder,
     anchorId: stampFolder,
+    indexRelativePath,
   };
   if (bodySource !== undefined) {
     entry.bodySource = bodySource;
+  }
+  if (aboutRefs !== undefined) {
+    entry.aboutRefs = aboutRefs;
   }
   return entry;
 }
@@ -844,9 +968,12 @@ async function loadWhisperCardEntry(
 /**
  * Discover WhisperCard entries under a Workspace.
  * Layout: `<year>/{YYYYMMDD-hhmmss}/index.*` (year + stamp must match `date`).
- * Only `date` is required. Non-empty Markdown/MDX bodies expose
- * {@link WhisperCardWorkspaceEntry.bodySource} (relative index path for `require`).
- * Sorted by date descending.
+ * Only `date` is required. Every entry exposes
+ * {@link WhisperCardWorkspaceEntry.indexRelativePath}. Non-empty Markdown/MDX
+ * bodies also expose {@link WhisperCardWorkspaceEntry.bodySource}. A legal
+ * `about` list is kept as {@link WhisperCardWorkspaceEntry.aboutRefs}; refs
+ * are not resolved here. Sorted by date descending. Callers that inject cards
+ * resolve `aboutRefs` afterwards.
  */
 export async function loadWhisperCardWorkspace(
   workspacePath: string,
@@ -882,13 +1009,16 @@ export async function loadWhisperCardWorkspace(
   const loaded = loadedByYear.flat();
   loaded.sort((a, b) => b.dateMs - a.dateMs);
 
-  return loaded.map(({ date, bodySource, anchorId }) => {
-    const entry: WhisperCardWorkspaceEntry = { date };
+  return loaded.map(({ date, bodySource, anchorId, indexRelativePath, aboutRefs }) => {
+    const entry: WhisperCardWorkspaceEntry = { date, indexRelativePath };
     if (anchorId !== undefined) {
       entry.anchorId = anchorId;
     }
     if (bodySource !== undefined) {
       entry.bodySource = bodySource;
+    }
+    if (aboutRefs !== undefined) {
+      entry.aboutRefs = aboutRefs;
     }
     return entry;
   });

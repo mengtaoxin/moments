@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { clsx } from "clsx";
+import useBrokenLinks from "@docusaurus/useBrokenLinks";
 import { ExternalLinkIcon } from "./ExternalLinkIcon";
 import { externalLinkMark } from "./external-link";
 import styles from "./styles.module.css";
@@ -8,6 +9,8 @@ export type CoverLinkCardEntry = {
   title: string;
   url: string;
   cover: string;
+  /** Entry folder name. Section id on the collection page. */
+  slug: string;
 };
 
 export type CoverLinkCardVariant = "wide" | "poster";
@@ -31,7 +34,8 @@ function titleTail(title: string): { lead: string; tail: string } | null {
  * The cover is not a link.
  */
 export function CoverLinkCard({ entry, variant }: CoverLinkCardProps): ReactNode {
-  const { title, url, cover } = entry;
+  const { title, url, cover, slug } = entry;
+  useBrokenLinks().collectAnchor(slug);
   const mark = externalLinkMark(url);
   const tail = titleTail(title);
   const open = (
@@ -48,7 +52,7 @@ export function CoverLinkCard({ entry, variant }: CoverLinkCardProps): ReactNode
   );
 
   return (
-    <section className={clsx(styles.card, variant === "poster" && styles.poster)}>
+    <section id={slug} className={clsx(styles.card, variant === "poster" && styles.poster)}>
       <div
         className={clsx(styles.frame, variant === "wide" ? styles.frameWide : styles.framePoster)}
       >

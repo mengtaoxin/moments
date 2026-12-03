@@ -2,6 +2,7 @@ import { themes as prismThemes } from "prism-react-renderer";
 import type { Config } from "@docusaurus/types";
 import type * as Preset from "@docusaurus/preset-classic";
 import { GlobExcludeDefault } from "@docusaurus/utils";
+import { docsWorkspaceExclude } from "./src/docs-exclude";
 import {
   googleFontsFileOrigin,
   googleFontsStylesheetHref,
@@ -115,19 +116,9 @@ const config: Config = {
           path: "../contents/pages",
           routeBasePath: "pages",
           sidebarPath: "./sidebars.ts",
-          // Exclude Gallery Workspace entry folders so entry index.* files
-          // under pages/image-gallery/, pages/games/, pages/tv-anime/, and
-          // pages/tv-series/ are not docs routes (keep each page index.mdx).
-          // Exclude entire whispers/** so the whispers list plugin owns
-          // /pages/whispers (+ /page/N).
-          exclude: [
-            ...GlobExcludeDefault,
-            "image-gallery/*/**",
-            "games/*/**",
-            "tv-anime/*/**",
-            "tv-series/*/**",
-            "whispers/**",
-          ],
+          // Entry folders and whispers are not docs routes (keep each collection
+          // index.mdx). The pattern list is shared with the docs about kind.
+          exclude: [...GlobExcludeDefault, ...docsWorkspaceExclude],
           remarkPlugins: [remarkCjkSpacing, remarkGallery],
         },
         blog: {

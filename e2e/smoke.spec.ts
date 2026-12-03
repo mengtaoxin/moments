@@ -122,9 +122,9 @@ test.describe("site smoke", () => {
 
   test("tv anime list opens IMDb from the mark beside the title", async ({ page }) => {
     await page.goto("/pages/");
-    await page.getByRole("link", { name: "番剧" }).click();
+    await page.getByRole("link", { name: "Anime" }).click();
     await expect(page).toHaveURL(/\/pages\/tv-anime\/?$/);
-    await expect(page).toHaveTitle(/番剧/);
+    await expect(page).toHaveTitle(/Anime/);
 
     const card = coverLinkCard(page, "Your Lie in April");
     const link = card.getByRole("link", { name: "Open in IMDb" });
@@ -145,9 +145,9 @@ test.describe("site smoke", () => {
 
   test("tv series list opens IMDb from the mark beside the title", async ({ page }) => {
     await page.goto("/pages/");
-    await page.getByRole("link", { name: "连续剧" }).click();
+    await page.getByRole("link", { name: "TV Series" }).click();
     await expect(page).toHaveURL(/\/pages\/tv-series\/?$/);
-    await expect(page).toHaveTitle(/连续剧/);
+    await expect(page).toHaveTitle(/TV Series/);
 
     const series = [
       { name: "Two and a Half Men", href: "https://www.imdb.com/title/tt0369179/" },
@@ -173,9 +173,39 @@ test.describe("site smoke", () => {
     expect(cover.ok()).toBe(true);
   });
 
+  test("sample whisper links to the anime it is about", async ({ page }) => {
+    await page.goto("/pages/whispers/");
+    const card = page.locator("article").filter({ hasText: "今天又看了一遍四月是你的谎言" });
+    const link = card.getByRole("link", { name: "Your Lie in April" });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute("href", "/pages/tv-anime#your-lie-in-april");
+
+    await page.goto("/pages/tv-anime/");
+    await expect(page.locator("#your-lie-in-april")).toHaveCount(1);
+  });
+
   test("image gallery loads", async ({ page }) => {
     await page.goto("/pages/image-gallery/");
-    await expect(page).toHaveTitle(/Gallery|Moments|Image/i);
+    await expect(page).toHaveTitle(/Gallery/);
+    await expect(page.getByRole("heading", { name: "Gallery", exact: true })).toBeVisible();
+    await expect(page.getByText("Look quietly. Click any image to enlarge.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Portrait · Dusk" })).toBeVisible();
+    await expect(page.getByText("A portrait of a girl in golden dusk light.")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Portrait · Flowers and Smiles" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("A colorful portrait, the figure ringed by flowers and smiles."),
+    ).toBeVisible();
+    await expect(page.getByText("November 26, 2026").first()).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Gallery", exact: true }).first()).toBeVisible();
+
+    const enlarge = page.getByRole("button", { name: "View larger image: Portrait · Dusk" });
+    await enlarge.click();
+    const dialog = page.getByRole("dialog", { name: "Portrait · Dusk" });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(dialog).toBeHidden();
   });
 });

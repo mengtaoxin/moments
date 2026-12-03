@@ -5,7 +5,12 @@ import path from "node:path";
 import { test as registerTest } from "node:test";
 import { fileURLToPath } from "node:url";
 import type { ParseFrontMatter } from "@docusaurus/types";
-import { loadTvAnimeCardWorkspace, loadTvSeriesCardWorkspace } from "./gallery-workspace.ts";
+import {
+  loadGameCardWorkspace,
+  loadImageCardWorkspace,
+  loadTvAnimeCardWorkspace,
+  loadTvSeriesCardWorkspace,
+} from "./gallery-workspace.ts";
 
 /** `node:test` returns a promise; registration is synchronous, so the caller ignores it. */
 function test(name: string, body: () => Promise<void>): void {
@@ -170,6 +175,48 @@ test("tv-series content workspace loads the series entries", async () => {
   assert.equal(byTitle.get("Legal High")?.cover, "legal-high/cover.webp");
   assert.equal(byTitle.get("Friends")?.url, "https://www.imdb.com/title/tt0108778/");
   assert.equal(byTitle.get("Friends")?.cover, "friends/cover.webp");
+});
+
+test("cover-link workspace entry keeps the slug folder name", async () => {
+  const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "games-"));
+  try {
+    await writeEntry(
+      workspace,
+      "raging-loop",
+      "title: Raging Loop\nurl: https://example.com/raging-loop\ncover: ./cover.png\n",
+    );
+
+    const entries = await loadGameCardWorkspace(workspace, parseFrontMatter);
+
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0]?.slug, "raging-loop");
+  } finally {
+    await fs.rm(workspace, { recursive: true, force: true });
+  }
+});
+
+test("image workspace entry keeps the stamp folder name", async () => {
+  const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "image-gallery-"));
+  const stamp = "20261126-180000";
+  try {
+    const entryDir = path.join(workspace, stamp);
+    await fs.mkdir(entryDir, { recursive: true });
+    await fs.writeFile(
+      path.join(entryDir, "index.md"),
+      "---\ntitle: Portrait\ndate: 2026-11-26 18:00:00\n---\n",
+      "utf8",
+    );
+    await fs.writeFile(path.join(entryDir, "image-0.png"), PNG_1X1);
+
+    const entries = await loadImageCardWorkspace(workspace, parseFrontMatter);
+
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0]?.stamp, stamp);
+    assert.equal(entries[0]?.title, "Portrait");
+    assert.equal(entries[0]?.date, "2026-11-26 18:00:00");
+  } finally {
+    await fs.rm(workspace, { recursive: true, force: true });
+  }
 });
 
 test("tv-anime content workspace loads Your Lie in April", async () => {
