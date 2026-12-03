@@ -21,7 +21,7 @@
     "format:check": "oxfmt --check",
     "type-check": "npm run type-check -w @moments/shared && npm run type-check -w @moments/site-specs && npm run type-check -w @moments/web",
     "check": "npm run format:check && npm run lint && npm run type-check",
-    "test:unit": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test packages/web/src/components/CoverLinkCard/external-link.test.ts packages/web/src/components/WhisperCard/whisper-date.test.ts packages/web/src/plugins/gallery-workspace.test.ts",
+    "test:unit": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"packages/**/*.test.ts\"",
     "test:e2e": "playwright test",
     "test:e2e:install": "playwright install chromium",
     "verify": "npm run check && npm run test:unit && npm run build && npm run test:e2e"

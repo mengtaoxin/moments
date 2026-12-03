@@ -2,7 +2,7 @@
 
 Quality is enforced with evolving gates (static checks, unit tests, production build, Playwright e2e). Behavior changes follow the [`test-driven-development`](../.agents/skills/test-driven-development/SKILL.md) skill.
 
-When a behavior change needs an automated failing check, add or extend tests in the same change and wire them into `evolving.yml` verify (unit runner and/or `e2e/`).
+When a behavior change needs an automated failing check, add or extend tests in the same change. `npm run test:unit` already runs every `packages/**/*.test.ts`; Playwright specs live under `e2e/`.
 
 ## Verify before finishing
 
@@ -37,7 +37,7 @@ npm run test:e2e:install
 npm run test:unit
 ```
 
-`node:test` files sit next to the helper they cover. The whisper date labels are `packages/web/src/components/WhisperCard/whisper-date.test.ts`. TvAnime and TvSeries workspace loading is `packages/web/src/plugins/gallery-workspace.test.ts`.
+`node --test` receives the quoted glob `packages/**/*.test.ts`, so a new `*.test.ts` under `packages/` is included without editing the script. Put the file next to the helper it covers. The pattern is quoted so the shell does not expand it before Node does.
 
 ## E2E only
 
