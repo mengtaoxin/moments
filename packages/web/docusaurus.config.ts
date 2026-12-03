@@ -2,13 +2,20 @@ import { themes as prismThemes } from "prism-react-renderer";
 import type { Config } from "@docusaurus/types";
 import type * as Preset from "@docusaurus/preset-classic";
 import { GlobExcludeDefault } from "@docusaurus/utils";
-import { loadSiteSpecs, type SiteHeaderItem } from "@moments/site-specs";
+import {
+  googleFontsFileOrigin,
+  googleFontsStylesheetHref,
+  googleFontsStylesheetOrigin,
+  loadSiteSpecs,
+  type SiteHeaderItem,
+} from "@moments/site-specs";
 import remarkCjkSpacing from "./src/remark/remark-cjk-spacing";
 import remarkGallery from "./src/remark/remark-gallery";
 
 // Local start/build/serve/e2e use "/". GitHub Pages deploy sets BASE_URL=/moments/.
 const baseUrl = process.env.BASE_URL ?? "/";
 const siteSpecs = loadSiteSpecs();
+const googleFontsHref = googleFontsStylesheetHref(siteSpecs.typography.webFonts);
 
 function navbarItemFromHeader(item: SiteHeaderItem): {
   label: string;
@@ -27,11 +34,34 @@ function navbarItemFromHeader(item: SiteHeaderItem): {
 // from `@moments/site-specs` icon.png into static/img/ (hash-cached under .cache/).
 // Typography CSS is produced by `npm run generate-typography-css` from
 // `loadSiteSpecs().typography` into src/css/generated-typography.css.
+// The Google Fonts stylesheet URL comes from the same typography tokens.
 const config: Config = {
   title: siteSpecs.title,
   tagline: "Notes, pages, and images",
   favicon: "img/favicon.ico",
   headTags: [
+    {
+      tagName: "link",
+      attributes: {
+        rel: "preconnect",
+        href: googleFontsStylesheetOrigin,
+      },
+    },
+    {
+      tagName: "link",
+      attributes: {
+        rel: "preconnect",
+        href: googleFontsFileOrigin,
+        crossorigin: "anonymous",
+      },
+    },
+    {
+      tagName: "link",
+      attributes: {
+        rel: "stylesheet",
+        href: googleFontsHref,
+      },
+    },
     {
       tagName: "link",
       attributes: {

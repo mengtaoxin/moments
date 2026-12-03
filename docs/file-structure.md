@@ -28,7 +28,7 @@ Moments is an npm workspaces monorepo. Editorial content, MDX contracts, site sp
 
 - Edit only under `packages/site-specs/`: `site-specs.yml` (title, `home-page` path, header items with `url`, and `typography` tokens) and `icon.png` (single source image).
 - `home-page` is a path under `packages/` to an `.md` / `.mdx` file (e.g. `/contents/home-page.mdx`); the site homepage renders only that Markdown — not the blog list.
-- Typography in YAML covers `family.sans` / `family.mono` and roles `body`, `h1`–`h6`, `code`, `mono` (`size` / `weight` / `lineHeight`). Defaults are system font stacks for mixed CJK/Latin; no required web fonts.
+- Typography in YAML is Noto Sans loaded from Google Fonts. `typography.webFonts` lists ordered `faces` (`family`, optional CSS2 `axes`, `stacks` of `sans` / `mono`) and a `display` value. Sans and mono `font-family` stacks are derived from that list, with `sans-serif` / `monospace` only as the last fallback. Roles `body`, `h1`–`h6`, `code`, `mono` set `size` / `weight` / `lineHeight`.
 - `@moments/web` loads specs via `loadSiteSpecs()` for `config.title`, navbar items, homepage MDX path, and typography; it does not redefine those fields as a second source.
 - Multi-size favicons / PWA / OG icons are derived at `start`/`build` (`generate-site-icons`) into `packages/web/static/img/` from a content-hash cache under `packages/web/.cache/`; derived icons are not kept in site-specs or committed as a second source set.
 - Default typography CSS is derived at `start`/`build` (`generate-typography-css`) into `packages/web/src/css/generated-typography.css` (gitignored); do not hand-edit that file or keep a second global typography token set in web. Component-local styles may still be handwritten.
@@ -156,7 +156,7 @@ MDX imports `@moments/shared` stubs. At build time, `packages/web` aliases that 
 
 ### Web app layout (high level)
 
-- `packages/web/docusaurus.config.ts` — routes, content paths, `baseUrl` from `BASE_URL` (default `/`; GitHub Pages sets `/moments/`); title/navbar/home-page from `@moments/site-specs`; docs exclude for Gallery Workspaces (`image-gallery/*/**`, `games/*/**`, `tv-anime/*/**`, `tv-series/*/**`, `whispers/**`); docs/blog/whispers `remarkPlugins` include CJK spacing (+ `remark-gallery` on docs)
+- `packages/web/docusaurus.config.ts` — routes, content paths, `baseUrl` from `BASE_URL` (default `/`; GitHub Pages sets `/moments/`); title/navbar/home-page from `@moments/site-specs`; Google Fonts preconnect + stylesheet from site-specs `typography.webFonts`; docs exclude for Gallery Workspaces (`image-gallery/*/**`, `games/*/**`, `tv-anime/*/**`, `tv-series/*/**`, `whispers/**`); docs/blog/whispers `remarkPlugins` include CJK spacing (+ `remark-gallery` on docs)
 - `packages/web/scripts/generate-site-icons.mts` — derives favicon/PWA/OG icons from site-specs `icon.png`
 - `packages/web/scripts/generate-typography-css.mts` — derives Infima/CSS tokens from site-specs `typography`
 - `packages/web/src/remark/remark-cjk-spacing.ts` — CJK↔Latin/digit/punctuation spacing (skips code); MDX remark plugin for docs/blog/homepage/whispers (shell + entry bodies)

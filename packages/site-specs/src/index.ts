@@ -1,16 +1,25 @@
 export type {
+  FontStackName,
   HeaderPosition,
   SiteHeaderItem,
   SiteSpecs,
   Typography,
   TypographyFamily,
   TypographyRole,
-} from "./types";
+  TypographyWebFonts,
+  WebFontFace,
+} from "./types.ts";
+export {
+  fontStacksFromWebFonts,
+  googleFontsFileOrigin,
+  googleFontsStylesheetHref,
+  googleFontsStylesheetOrigin,
+} from "./google-fonts.ts";
 export {
   packagesWorkspaceRoot,
   resolveHomePagePath,
   siteIconPath,
   siteSpecsPackageRoot,
   siteSpecsYamlPath,
-} from "./paths";
-export { loadSiteSpecs } from "./load";
+} from "./paths.ts";
+export { loadSiteSpecs } from "./load.ts";

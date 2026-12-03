@@ -1,15 +1,18 @@
 import { readFileSync } from "node:fs";
 import { load as loadYaml } from "js-yaml";
 
-import { siteSpecsYamlPath } from "./paths";
+import { fontStacksFromWebFonts } from "./google-fonts.ts";
+import { siteSpecsYamlPath } from "./paths.ts";
 import type {
+  FontStackName,
   HeaderPosition,
   SiteHeaderItem,
   SiteSpecs,
   Typography,
-  TypographyFamily,
   TypographyRole,
-} from "./types";
+  TypographyWebFonts,
+  WebFontFace,
+} from "./types.ts";
 
 const TYPOGRAPHY_ROLES = ["body", "h1", "h2", "h3", "h4", "h5", "h6", "code", "mono"] as const;
 
@@ -46,19 +49,6 @@ function parseHeaderItem(value: unknown, index: number): SiteHeaderItem {
   };
 }
 
-function parseNonEmptyStringArray(value: unknown, path: string): string[] {
-  if (!Array.isArray(value) || value.length === 0) {
-    throw new Error(`site-specs.yml ${path} must be a non-empty array of strings`);
-  }
-
-  return value.map((entry, index) => {
-    if (typeof entry !== "string" || entry.length === 0) {
-      throw new Error(`site-specs.yml ${path}[${index}] must be a non-empty string`);
-    }
-    return entry;
-  });
-}
-
 function parseCssMeasure(value: unknown, path: string): string | number {
   if (typeof value === "number" && Number.isFinite(value)) {
     return value;
@@ -87,14 +77,108 @@ function parseTypographyRole(value: unknown, role: TypographyRoleName): Typograp
   };
 }
 
-function parseTypographyFamily(value: unknown): TypographyFamily {
+/** Letters and digits, words separated by a single space. Matches Google Fonts family names. */
+const WEB_FONT_FAMILY_PATTERN = /^[A-Za-z0-9]+(?: [A-Za-z0-9]+)*$/;
+
+/**
+ * CSS2 axis list such as `wght@100..900` or `ital,wght@0,100..900;1,100..900`.
+ * Rejects characters that would add another query parameter.
+ */
+const WEB_FONT_AXES_PATTERN =
+  /^(?:[a-z]+(?:,[a-z]+)*)@(?:[0-9.]+(?:,[0-9.]+)*)(?:;(?:[0-9.]+(?:,[0-9.]+)*))*$/i;
+
+function isWebFontDisplay(value: unknown): value is TypographyWebFonts["display"] {
+  return (
+    value === "auto" ||
+    value === "block" ||
+    value === "swap" ||
+    value === "fallback" ||
+    value === "optional"
+  );
+}
+
+function parseWebFontDisplay(value: unknown): TypographyWebFonts["display"] {
+  if (isWebFontDisplay(value)) {
+    return value;
+  }
+  throw new Error(
+    'site-specs.yml typography.webFonts.display must be "auto", "block", "swap", "fallback", or "optional"',
+  );
+}
+
+function parseWebFontStacks(value: unknown, index: number): FontStackName[] {
+  const path = `typography.webFonts.faces[${index}].stacks`;
+  if (!Array.isArray(value) || value.length === 0) {
+    throw new Error(`site-specs.yml ${path} must list "sans" and/or "mono"`);
+  }
+
+  const stacks: FontStackName[] = [];
+  for (const entry of value) {
+    if (entry !== "sans" && entry !== "mono") {
+      throw new Error(`site-specs.yml ${path} must list "sans" and/or "mono"`);
+    }
+    if (stacks.includes(entry)) {
+      throw new Error(`site-specs.yml ${path} lists "${entry}" more than once`);
+    }
+    stacks.push(entry);
+  }
+  return stacks;
+}
+
+function parseWebFontFace(value: unknown, index: number, seenFamilies: Set<string>): WebFontFace {
+  const path = `typography.webFonts.faces[${index}]`;
   if (!isRecord(value)) {
-    throw new Error("site-specs.yml typography.family must be an object");
+    throw new Error(`site-specs.yml ${path} must be an object`);
+  }
+
+  const { family, axes, stacks } = value;
+  if (typeof family !== "string" || !WEB_FONT_FAMILY_PATTERN.test(family)) {
+    throw new Error(`site-specs.yml ${path}.family must be a Google Fonts family name`);
+  }
+  if (seenFamilies.has(family)) {
+    throw new Error(`site-specs.yml ${path}.family duplicates an earlier face`);
+  }
+  seenFamilies.add(family);
+
+  let parsedAxes: string | undefined;
+  if (axes !== undefined) {
+    if (typeof axes !== "string" || !WEB_FONT_AXES_PATTERN.test(axes)) {
+      throw new Error(`site-specs.yml ${path}.axes must be a CSS2 axis list`);
+    }
+    parsedAxes = axes;
+  }
+
+  const face: WebFontFace = {
+    family,
+    stacks: parseWebFontStacks(stacks, index),
+  };
+  if (parsedAxes !== undefined) {
+    face.axes = parsedAxes;
+  }
+  return face;
+}
+
+function parseWebFonts(value: unknown): TypographyWebFonts {
+  if (!isRecord(value)) {
+    throw new Error("site-specs.yml typography.webFonts must be an object");
+  }
+
+  const { display, faces } = value;
+  if (!Array.isArray(faces) || faces.length === 0) {
+    throw new Error("site-specs.yml typography.webFonts.faces must be a non-empty array");
+  }
+
+  const seenFamilies = new Set<string>();
+  const parsedFaces = faces.map((face, index) => parseWebFontFace(face, index, seenFamilies));
+  for (const stack of ["sans", "mono"] as const) {
+    if (!parsedFaces.some((face) => face.stacks.includes(stack))) {
+      throw new Error(`site-specs.yml typography.webFonts must include a ${stack} face`);
+    }
   }
 
   return {
-    sans: parseNonEmptyStringArray(value.sans, "typography.family.sans"),
-    mono: parseNonEmptyStringArray(value.mono, "typography.family.mono"),
+    display: parseWebFontDisplay(display),
+    faces: parsedFaces,
   };
 }
 
@@ -107,8 +191,10 @@ function parseTypography(value: unknown): Typography {
     TYPOGRAPHY_ROLES.map((role) => [role, parseTypographyRole(value[role], role)]),
   ) as Record<TypographyRoleName, TypographyRole>;
 
+  const webFonts = parseWebFonts(value.webFonts);
   return {
-    family: parseTypographyFamily(value.family),
+    webFonts,
+    family: fontStacksFromWebFonts(webFonts),
     ...roles,
   };
 }

@@ -13,18 +13,44 @@ export interface TypographyRole {
   lineHeight: string | number;
 }
 
+export type FontStackName = "sans" | "mono";
+
+/** One family downloaded from Google Fonts and placed on one or both stacks. */
+export interface WebFontFace {
+  /** Google Fonts family name, e.g. `Noto Sans SC`. */
+  family: string;
+  /**
+   * CSS2 axis list, e.g. `wght@100..900` or `ital,wght@0,100..900;1,100..900`.
+   * Omit for a family that has only its default face.
+   */
+  axes?: string;
+  /** Stacks that include this family, in the order of `webFonts.faces`. */
+  stacks: readonly FontStackName[];
+}
+
+/**
+ * Web fonts loaded from `fonts.googleapis.com` so every device uses the same faces.
+ * `faces` order is the `font-family` order within each stack.
+ */
+export interface TypographyWebFonts {
+  display: "auto" | "block" | "swap" | "fallback" | "optional";
+  faces: readonly WebFontFace[];
+}
+
 export interface TypographyFamily {
-  /** Ordered sans stack (Latin UI → Chinese → Japanese → generic). */
+  /** Derived sans stack: sans faces, then `sans-serif`. */
   sans: string[];
-  /** Ordered monospace stack. */
+  /** Derived mono stack: mono faces, then `monospace`. */
   mono: string[];
 }
 
 /**
  * Site-wide typography design tokens.
- * Roles: body, h1–h6, inline code, and mono (code blocks / monospace).
+ * Web fonts are Noto Sans from Google Fonts. Roles: body, h1–h6, inline code,
+ * and mono (code blocks / monospace).
  */
 export interface Typography {
+  webFonts: TypographyWebFonts;
   family: TypographyFamily;
   body: TypographyRole;
   h1: TypographyRole;

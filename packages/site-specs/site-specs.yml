@@ -24,35 +24,128 @@ header:
     url: https://mengtaoxin.github.io/moments/blog/rss.xml
     position: right
 
-# Site typography design tokens (system fonts only; Latin → Chinese → Japanese).
+# Noto Sans from Google Fonts, so every device renders the same faces.
+# Face order is the font-family order. `stacks` selects sans, mono, or both.
+# Latin (or mono) comes first, then color emoji, then CJK and other scripts.
+# Emoji sits before CJK because those CJK fonts also cover some emoji codepoints.
+# Digits stay in Noto Sans / Noto Sans Mono, which already cover them.
+# The browser downloads each slice once and then uses its cache.
 typography:
-  family:
-    sans:
-      - system-ui
-      - -apple-system
-      - BlinkMacSystemFont
-      - Segoe UI
-      - Roboto
-      - Helvetica Neue
-      - Arial
-      - Noto Sans
-      - PingFang SC
-      - Hiragino Sans GB
-      - Microsoft YaHei
-      - Noto Sans SC
-      - Hiragino Sans
-      - Yu Gothic
-      - Noto Sans JP
-      - sans-serif
-    mono:
-      - ui-monospace
-      - SFMono-Regular
-      - Menlo
-      - Monaco
-      - Consolas
-      - Liberation Mono
-      - Courier New
-      - monospace
+  webFonts:
+    display: swap
+    faces:
+      - family: Noto Sans
+        axes: ital,wght@0,100..900;1,100..900
+        stacks: [sans]
+      - family: Noto Sans Mono
+        axes: wght@100..900
+        stacks: [mono]
+      - family: Noto Color Emoji
+        stacks: [sans, mono]
+      # Chinese, Japanese, Korean.
+      - family: Noto Sans SC
+        axes: wght@100..900
+        stacks: [sans, mono]
+      - family: Noto Sans TC
+        axes: wght@100..900
+        stacks: [sans, mono]
+      - family: Noto Sans JP
+        axes: wght@100..900
+        stacks: [sans, mono]
+      - family: Noto Sans KR
+        axes: wght@100..900
+        stacks: [sans, mono]
+      # Other living scripts shipped as their own Noto Sans families.
+      - family: Noto Sans Arabic
+        axes: wght@100..900
+        stacks: [sans, mono]
+      - family: Noto Sans Hebrew
+        axes: wght@100..900
+        stacks: [sans, mono]
+      - family: Noto Sans Armenian
+        axes: wght@100..900
+        stacks: [sans, mono]
+      - family: Noto Sans Georgian
+        axes: wght@100..900
+        stacks: [sans, mono]
+      - family: Noto Sans Ethiopic
+        axes: wght@100..900
+        stacks: [sans, mono]
+      - family: Noto Sans Thai
+        axes: wght@100..900
+        stacks: [sans, mono]
+      - family: Noto Sans Lao
+        axes: wght@100..900
+        stacks: [sans, mono]
+      - family: Noto Sans Khmer
+        axes: wght@100..900
+        stacks: [sans, mono]
+      - family: Noto Sans Myanmar
+        axes: wght@100..900
+        stacks: [sans, mono]
+      - family: Noto Sans Bengali
+        axes: wght@100..900
+        stacks: [sans, mono]
+      - family: Noto Sans Gujarati
+        axes: wght@100..900
+        stacks: [sans, mono]
+      - family: Noto Sans Gurmukhi
+        axes: wght@100..900
+        stacks: [sans, mono]
+      - family: Noto Sans Kannada
+        axes: wght@100..900
+        stacks: [sans, mono]
+      - family: Noto Sans Malayalam
+        axes: wght@100..900
+        stacks: [sans, mono]
+      - family: Noto Sans Oriya
+        axes: wght@100..900
+        stacks: [sans, mono]
+      - family: Noto Sans Sinhala
+        axes: wght@100..900
+        stacks: [sans, mono]
+      - family: Noto Sans Tamil
+        axes: wght@100..900
+        stacks: [sans, mono]
+      - family: Noto Sans Telugu
+        axes: wght@100..900
+        stacks: [sans, mono]
+      - family: Noto Sans Thaana
+        axes: wght@100..900
+        stacks: [sans, mono]
+      - family: Noto Sans Canadian Aboriginal
+        axes: wght@100..900
+        stacks: [sans, mono]
+      - family: Noto Sans Cherokee
+        axes: wght@100..900
+        stacks: [sans, mono]
+      - family: Noto Sans Syriac
+        axes: wght@100..900
+        stacks: [sans, mono]
+      - family: Noto Sans Symbols
+        axes: wght@100..900
+        stacks: [sans, mono]
+      # Single-weight faces. Google Fonts rejects a weight range for these.
+      - family: Noto Sans Symbols 2
+        stacks: [sans, mono]
+      - family: Noto Sans Math
+        stacks: [sans, mono]
+      - family: Noto Sans Mongolian
+        stacks: [sans, mono]
+      - family: Noto Sans Yi
+        stacks: [sans, mono]
+      - family: Noto Sans Javanese
+        stacks: [sans, mono]
+      - family: Noto Sans Sundanese
+        stacks: [sans, mono]
+      - family: Noto Sans NKo
+        stacks: [sans, mono]
+      - family: Noto Sans Adlam
+        stacks: [sans, mono]
+      - family: Noto Sans Tifinagh
+        stacks: [sans, mono]
+      - family: Noto Sans Vai
+        stacks: [sans, mono]
   body:
     size: 1rem
     weight: 400

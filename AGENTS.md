@@ -9,7 +9,7 @@ Moments is a personal Docusaurus site (notes, pages, images) as an npm workspace
 ## Core rules
 
 - Keep package boundaries: MDX imports `@moments/shared` stubs; real UI is in `packages/web` (aliased at build). Do not put real components in `packages/shared`.
-- Title, source icon, header nav, homepage MDX path, and typography tokens are defined only in `@moments/site-specs` (`site-specs.yml` + `icon.png`). `packages/web` consumes those specs and derives multi-size icons, typography CSS, and CJK spacing at start/build; do not hand-edit title/navbar, keep a second icon set, or hardcode a second global typography source in web.
+- Title, source icon, header nav, homepage MDX path, and typography tokens are defined only in `@moments/site-specs` (`site-specs.yml` + `icon.png`). `packages/web` consumes those specs and derives multi-size icons, typography CSS, the Google Fonts stylesheet, and CJK spacing at start/build; do not hand-edit title/navbar, keep a second icon set, or hardcode a second global typography source in web.
 - Use root npm scripts. Node `>=24`.
 - Prefer `npm run format` / `npm run lint:fix` over hand-editing style; finish via evolving gates (see `npx evolving explain`).
 - Default `baseUrl` is `/` for local start/build/serve/e2e; only the GitHub Pages workflow sets `BASE_URL=/moments/`.
@@ -20,7 +20,7 @@ Moments is a personal Docusaurus site (notes, pages, images) as an npm workspace
 - `package.json` — scripts and Node engine
 - `packages/site-specs/site-specs.yml` — sole title / header / home-page / typography definitions
 - `packages/site-specs/icon.png` — sole source favicon / PWA / OG icon
-- `packages/web/docusaurus.config.ts` — routes, content paths, baseUrl; title/navbar/home-page from site-specs; CJK spacing remark plugin
+- `packages/web/docusaurus.config.ts` — routes, content paths, baseUrl; title/navbar/home-page and Google Fonts stylesheet from site-specs; CJK spacing remark plugin
 
 ## When you need to
 
