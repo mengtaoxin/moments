@@ -74,6 +74,15 @@
   --moments-scrollbar-thumb-hover: rgba(237, 237, 237, 0.38);
 }
 
+/*
+ * Keep the viewport's vertical scrollbar slot on the right.
+ * Otherwise a short page is wider than a long one, and client-side
+ * navigation shifts the layout when the bar appears.
+ */
+html {
+  scrollbar-gutter: stable;
+}
+
 /* One scrollbar style for page, sidebar, code blocks, and any overflow. */
 * {
   scrollbar-width: thin;
