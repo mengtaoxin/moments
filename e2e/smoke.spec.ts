@@ -1,4 +1,9 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+/** Card section: heading → title row → card. */
+function coverLinkCard(page: Page, title: string) {
+  return page.getByRole("heading", { name: title, exact: true }).locator("xpath=../..");
+}
 
 test.describe("site smoke", () => {
   test("home shows Moments brand and main nav", async ({ page }) => {
@@ -89,26 +94,56 @@ test.describe("site smoke", () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test("tv anime list loads", async ({ page }) => {
+  test("games list opens Steam from the mark beside the title", async ({ page }) => {
     await page.goto("/pages/");
-    await page.getByRole("link", { name: "番剧" }).click();
-    await expect(page).toHaveURL(/\/pages\/tv-anime\/?$/);
-    await expect(page).toHaveTitle(/番剧/);
+    await page.getByRole("link", { name: "Games" }).click();
+    await expect(page).toHaveURL(/\/pages\/games\/?$/);
+    await expect(page).toHaveTitle(/Games/);
 
-    const link = page.getByRole("link", { name: "Your Lie in April" });
+    const card = coverLinkCard(page, "Raging Loop");
+    const link = card.getByRole("link", { name: "Open in Steam" });
     await expect(link).toBeVisible();
-    await expect(link).toHaveAttribute("href", "https://www.imdb.com/title/tt3895150/");
+    await expect(link).toHaveAttribute(
+      "href",
+      "https://store.steampowered.com/app/648100/Raging_Loop/",
+    );
     await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link.locator("svg")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Raging Loop" })).toHaveCount(0);
 
-    const image = link.locator("img");
+    const image = card.locator("img");
     await expect(image).toBeVisible();
+    expect(await image.evaluate((node) => node.closest("a") !== null)).toBe(false);
     const src = await image.getAttribute("src");
     expect(src).toBeTruthy();
     const cover = await page.request.get(new URL(src ?? "", page.url()).href);
     expect(cover.ok()).toBe(true);
   });
 
-  test("tv series list loads", async ({ page }) => {
+  test("tv anime list opens IMDb from the mark beside the title", async ({ page }) => {
+    await page.goto("/pages/");
+    await page.getByRole("link", { name: "番剧" }).click();
+    await expect(page).toHaveURL(/\/pages\/tv-anime\/?$/);
+    await expect(page).toHaveTitle(/番剧/);
+
+    const card = coverLinkCard(page, "Your Lie in April");
+    const link = card.getByRole("link", { name: "Open in IMDb" });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute("href", "https://www.imdb.com/title/tt3895150/");
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link.locator("svg")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Your Lie in April" })).toHaveCount(0);
+
+    const image = card.locator("img");
+    await expect(image).toBeVisible();
+    expect(await image.evaluate((node) => node.closest("a") !== null)).toBe(false);
+    const src = await image.getAttribute("src");
+    expect(src).toBeTruthy();
+    const cover = await page.request.get(new URL(src ?? "", page.url()).href);
+    expect(cover.ok()).toBe(true);
+  });
+
+  test("tv series list opens IMDb from the mark beside the title", async ({ page }) => {
     await page.goto("/pages/");
     await page.getByRole("link", { name: "连续剧" }).click();
     await expect(page).toHaveURL(/\/pages\/tv-series\/?$/);
@@ -121,13 +156,16 @@ test.describe("site smoke", () => {
     ] as const;
 
     for (const show of series) {
-      const link = page.getByRole("link", { name: show.name });
+      const card = coverLinkCard(page, show.name);
+      const link = card.getByRole("link", { name: "Open in IMDb" });
       await expect(link).toBeVisible();
       await expect(link).toHaveAttribute("href", show.href);
       await expect(link).toHaveAttribute("target", "_blank");
+      await expect(link.locator("svg")).toBeVisible();
+      expect(await card.locator("img").evaluate((node) => node.closest("a") !== null)).toBe(false);
     }
 
-    const image = page.getByRole("link", { name: "Friends" }).locator("img");
+    const image = coverLinkCard(page, "Friends").locator("img");
     await expect(image).toBeVisible();
     const src = await image.getAttribute("src");
     expect(src).toBeTruthy();

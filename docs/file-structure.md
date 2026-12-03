@@ -98,7 +98,7 @@ packages/contents/pages/games/
 
 - Folder name: lowercase kebab (`[a-z0-9]+(?:-[a-z0-9]+)*`).
 - Required index fields: `title`, `url`, `cover` (relative asset path). Optional `order` / `date` for sorting (else stable by slug).
-- UI: cover, title, external link (`target=_blank`).
+- UI: wide cover (not a link), title, and a Steam or IMDb icon beside the title (`target=_blank`). The icon follows the URL host.
 
 ### 番剧 Workspace (`TvAnimeCard`)
 
@@ -114,7 +114,7 @@ packages/contents/pages/tv-anime/
 
 - Folder name: lowercase kebab (`[a-z0-9]+(?:-[a-z0-9]+)*`).
 - Required index fields: `title`, `url`, `cover` (relative asset path). Optional `order` / `date` for sorting (else stable by slug).
-- UI: poster cover (3:4 frame), title, external link (`target=_blank`).
+- UI: poster cover (3:4 frame, not a link), title, and a Steam or IMDb icon beside the title (`target=_blank`). The icon follows the URL host.
 
 ### 连续剧 Workspace (`TvSeriesCard`)
 
@@ -130,7 +130,7 @@ packages/contents/pages/tv-series/
 
 - Folder name: lowercase kebab (`[a-z0-9]+(?:-[a-z0-9]+)*`).
 - Required index fields: `title`, `url`, `cover` (relative asset path). Optional `order` / `date` for sorting (else stable by slug).
-- UI: poster cover (3:4 frame), title, external link (`target=_blank`).
+- UI: poster cover (3:4 frame, not a link), title, and a Steam or IMDb icon beside the title (`target=_blank`). The icon follows the URL host.
 
 ### Whispers Workspace (`WhisperCard`)
 
