@@ -40,8 +40,8 @@ async function writeEntry(
   }
 }
 
-test("tv-anime workspace loads slug entries sorted by order", async () => {
-  const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "tv-anime-"));
+test("anime workspace loads slug entries sorted by order", async () => {
+  const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "anime-"));
   try {
     await writeEntry(
       workspace,
@@ -83,8 +83,8 @@ test("tv-anime workspace loads slug entries sorted by order", async () => {
   }
 });
 
-test("tv-anime workspace rejects a non-kebab entry folder", async () => {
-  const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "tv-anime-"));
+test("anime workspace rejects a non-kebab entry folder", async () => {
+  const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "anime-"));
   try {
     await writeEntry(
       workspace,
@@ -219,9 +219,9 @@ test("image workspace entry keeps the stamp folder name", async () => {
   }
 });
 
-test("tv-anime content workspace loads Your Lie in April", async () => {
+test("anime content workspace loads Your Lie in April", async () => {
   const entries = await loadTvAnimeCardWorkspace(
-    path.join(repoRoot, "packages/contents/pages/tv-anime"),
+    path.join(repoRoot, "packages/contents/pages/anime"),
     parseFrontMatter,
   );
   const entry = entries.find((item) => item.title === "Your Lie in April");

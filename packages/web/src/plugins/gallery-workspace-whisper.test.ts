@@ -90,7 +90,7 @@ test("whisper about keeps string refs in order after trim", async () => {
       workspace,
       YEAR,
       STAMP,
-      `${DATE_LINE}\nabout:\n  - "  tv-anime/your-lie-in-april  "\n  - games/raging-loop\n`,
+      `${DATE_LINE}\nabout:\n  - "  anime/your-lie-in-april  "\n  - games/raging-loop\n`,
       "今天又看了一遍。",
     );
 
@@ -100,7 +100,7 @@ test("whisper about keeps string refs in order after trim", async () => {
     const entry = entries[0];
     assert.ok(entry);
     assert.equal(entry.indexRelativePath, INDEX_RELATIVE_PATH);
-    assert.deepEqual(entry.aboutRefs, ["tv-anime/your-lie-in-april", "games/raging-loop"]);
+    assert.deepEqual(entry.aboutRefs, ["anime/your-lie-in-april", "games/raging-loop"]);
     assert.equal(Object.hasOwn(entry, "about"), false);
     assert.equal(entry.bodySource?.indexRelativePath, INDEX_RELATIVE_PATH);
   });
@@ -112,13 +112,13 @@ test("whisper about rejects a scalar", async () => {
       workspace,
       YEAR,
       STAMP,
-      `${DATE_LINE}\nabout: tv-anime/your-lie-in-april\n`,
+      `${DATE_LINE}\nabout: anime/your-lie-in-april\n`,
     );
 
     await assert.rejects(
       () => loadWhisperCardWorkspace(workspace, parseFrontMatter),
       (error: unknown) => {
-        assertAboutError(error, /tv-anime\/your-lie-in-april/);
+        assertAboutError(error, /anime\/your-lie-in-april/);
         return true;
       },
     );
@@ -187,13 +187,13 @@ test("whisper about rejects a duplicate ref", async () => {
       workspace,
       YEAR,
       STAMP,
-      `${DATE_LINE}\nabout:\n  - tv-anime/your-lie-in-april\n  - games/raging-loop\n  - tv-anime/your-lie-in-april\n`,
+      `${DATE_LINE}\nabout:\n  - anime/your-lie-in-april\n  - games/raging-loop\n  - anime/your-lie-in-april\n`,
     );
 
     await assert.rejects(
       () => loadWhisperCardWorkspace(workspace, parseFrontMatter),
       (error: unknown) => {
-        assertAboutError(error, /tv-anime\/your-lie-in-april/);
+        assertAboutError(error, /anime\/your-lie-in-april/);
         return true;
       },
     );
@@ -229,7 +229,7 @@ test("content whispers load the sample about refs without resolving them", async
 
   assert.ok(sample);
   assert.equal(sample.indexRelativePath, "2026/20261204-053503/index.md");
-  assert.deepEqual(sample.aboutRefs, ["tv-anime/your-lie-in-april"]);
+  assert.deepEqual(sample.aboutRefs, ["anime/your-lie-in-april"]);
   assert.equal(Object.hasOwn(sample, "about"), false);
 
   assert.ok(older);

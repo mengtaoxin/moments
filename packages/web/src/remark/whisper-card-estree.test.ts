@@ -12,7 +12,7 @@ function test(name: string, body: () => void): void {
 const workspacePath = "/repo/packages/contents/pages/whispers";
 const mdxFilePath = "/repo/packages/contents/pages/whispers/index.mdx";
 const imageLoaderPrefix = "!img-loader!";
-const coverPath = "/repo/packages/contents/pages/tv-anime/your-lie-in-april/cover.webp";
+const coverPath = "/repo/packages/contents/pages/anime/your-lie-in-april/cover.webp";
 
 test("remark estree require()s about images and keeps href free of baseUrl", () => {
   const entries: readonly WhisperCardEstreeEntry[] = [
@@ -23,7 +23,7 @@ test("remark estree require()s about images and keeps href free of baseUrl", () 
       about: [
         {
           label: "Your Lie in April",
-          href: "/pages/tv-anime#your-lie-in-april",
+          href: "/pages/anime#your-lie-in-april",
           imageAbsolutePath: coverPath,
         },
         {
@@ -66,10 +66,10 @@ test("remark estree require()s about images and keeps href free of baseUrl", () 
   assert.ok(anime);
   assert.ok(home);
   assert.equal(literal(anime, "label"), "Your Lie in April");
-  assert.equal(literal(anime, "href"), "/pages/tv-anime#your-lie-in-april");
+  assert.equal(literal(anime, "href"), "/pages/anime#your-lie-in-april");
   assert.equal(
     requireArgument(propertyExpression(anime, "image")),
-    `${imageLoaderPrefix}${escapePath("../tv-anime/your-lie-in-april/cover.webp")}`,
+    `${imageLoaderPrefix}${escapePath("../anime/your-lie-in-april/cover.webp")}`,
   );
   assert.equal(literal(home, "label"), "About");
   assert.equal(literal(home, "href"), "/pages");

@@ -8,7 +8,7 @@
   --image-card-caption-max: 36rem;
 
   /* Layout */
-  --image-card-cell-min: 240px;
+  --image-card-thumb-height: 19rem;
   --image-card-radius: 2px;
   --image-card-frame-tint: color-mix(in srgb, var(--ifm-color-emphasis-200) 55%, transparent);
 
@@ -63,8 +63,9 @@
 }
 
 .grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--image-card-cell-min), 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
   gap: var(--image-card-gap);
   list-style: none;
   margin: 0;
@@ -72,6 +73,8 @@
 }
 
 .item {
+  width: max-content;
+  max-width: 100%;
   margin: 0;
   padding: 0;
   opacity: 0;
@@ -112,8 +115,11 @@
 }
 
 .trigger {
-  display: block;
-  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: max-content;
+  max-width: 100%;
   padding: 0;
   border: 0;
   background: transparent;
@@ -126,16 +132,18 @@
 .frame {
   position: relative;
   overflow: hidden;
+  width: max-content;
+  max-width: 100%;
   border-radius: var(--image-card-radius);
   background: var(--image-card-frame-tint);
-  aspect-ratio: 1;
 }
 
 .image {
   display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: var(--image-card-thumb-height);
   transition:
     transform var(--image-card-image-duration) var(--image-card-ease),
     filter var(--image-card-image-duration) var(--image-card-ease);
@@ -156,6 +164,8 @@
   display: flex;
   align-items: baseline;
   gap: var(--image-card-meta-gap);
+  width: 0;
+  min-width: 100%;
   margin-top: var(--image-card-meta-offset);
   padding: 0 0.1rem;
 }
@@ -327,18 +337,14 @@
     --lightbox-padding: 1rem;
   }
 
-  .grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
   .nav {
     display: none;
   }
 }
 
-@media (max-width: 480px) {
-  .grid {
-    grid-template-columns: 1fr;
+@media (max-width: 360px) {
+  .entry {
+    --image-card-thumb-height: 16rem;
   }
 }
 

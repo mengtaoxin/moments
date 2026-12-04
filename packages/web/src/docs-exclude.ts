@@ -6,7 +6,7 @@
 export const docsWorkspaceExclude = [
   "image-gallery/*/**",
   "games/*/**",
-  "tv-anime/*/**",
+  "anime/*/**",
   "tv-series/*/**",
   "whispers/**",
 ] as const;

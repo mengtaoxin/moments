@@ -2,7 +2,6 @@
   --gallery-margin-block: 2.5rem 4rem;
   --gallery-entry-gap: 3.5rem;
   --gallery-flex-gap: 1.5rem;
-  --gallery-flex-min: 220px;
 
   margin-block: var(--gallery-margin-block);
 }
@@ -17,12 +16,12 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--gallery-flex-gap);
-  align-items: stretch;
+  align-items: flex-start;
 }
 
 .flex .slot {
-  flex: 1 1 var(--gallery-flex-min);
-  min-width: min(100%, var(--gallery-flex-min));
+  flex: 0 1 auto;
+  width: max-content;
   max-width: 100%;
 }
 

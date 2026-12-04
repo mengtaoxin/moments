@@ -125,11 +125,11 @@ test("docs about page follows slug / and the in-document title", async () => {
 });
 
 test("docs collection page resolves and an entry path does not", async () => {
-  const collection = await resolveAboutRef("pages/tv-anime", ctx());
+  const collection = await resolveAboutRef("pages/anime", ctx());
   assert.equal(collection.label, "Anime");
-  assert.equal(collection.href, "/pages/tv-anime");
+  assert.equal(collection.href, "/pages/anime");
 
-  const ref = "pages/tv-anime/your-lie-in-april";
+  const ref = "pages/anime/your-lie-in-april";
   await assert.rejects(
     () => resolveAboutRef(ref, ctx()),
     (error: unknown) => {
@@ -144,13 +144,13 @@ test("a markdown file inside an excluded docs path does not resolve", async () =
   await withTempContents(async (root) => {
     await writeFile(
       root,
-      "pages/tv-anime/hidden-show/index.md",
+      "pages/anime/hidden-show/index.md",
       "---\ntitle: Hidden show\n---\n\nNot a doc.\n",
     );
     await writeFile(root, "pages/_secret.md", "---\ntitle: Secret\n---\n\n# Secret\n");
 
     await Promise.all(
-      ["pages/tv-anime/hidden-show", "pages/_secret"].map((ref) =>
+      ["pages/anime/hidden-show", "pages/_secret"].map((ref) =>
         assert.rejects(
           () => resolveAboutRef(ref, ctx({ contentsRoot: root })),
           (error: unknown) => {

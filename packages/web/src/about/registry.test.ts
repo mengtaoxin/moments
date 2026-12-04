@@ -61,11 +61,11 @@ async function assertResolved(ref: string, expected: AboutResolvedLink): Promise
   await fs.access(imageAbsolutePath);
 }
 
-test("tv-anime ref resolves to the collection anchor and cover", async () => {
-  await assertResolved("tv-anime/your-lie-in-april", {
+test("anime ref resolves to the collection anchor and cover", async () => {
+  await assertResolved("anime/your-lie-in-april", {
     label: "Your Lie in April",
-    href: "/pages/tv-anime#your-lie-in-april",
-    imageAbsolutePath: path.join(contentsRoot, "pages/tv-anime/your-lie-in-april/cover.webp"),
+    href: "/pages/anime#your-lie-in-april",
+    imageAbsolutePath: path.join(contentsRoot, "pages/anime/your-lie-in-april/cover.webp"),
   });
 });
 
@@ -120,9 +120,9 @@ test("missing target directory fails with the whisper index path and ref", async
   const tempContents = await fs.mkdtemp(path.join(os.tmpdir(), "about-contents-"));
   try {
     await assert.rejects(
-      () => resolveAboutRef("tv-anime/your-lie-in-april", ctx({ contentsRoot: tempContents })),
+      () => resolveAboutRef("anime/your-lie-in-april", ctx({ contentsRoot: tempContents })),
       (error: unknown) => {
-        assertRefError(error, "tv-anime/your-lie-in-april");
+        assertRefError(error, "anime/your-lie-in-april");
         assert.doesNotMatch(error.message, /no about kind claimed/);
         return true;
       },
@@ -134,9 +134,9 @@ test("missing target directory fails with the whisper index path and ref", async
 
 test("illegal slug is not claimed and fails with the whisper index path and ref", async () => {
   const tempContents = await fs.mkdtemp(path.join(os.tmpdir(), "about-contents-"));
-  const ref = "tv-anime/Not_A_Slug";
+  const ref = "anime/Not_A_Slug";
   try {
-    const entryDir = path.join(tempContents, "pages/tv-anime/Not_A_Slug");
+    const entryDir = path.join(tempContents, "pages/anime/Not_A_Slug");
     await fs.mkdir(entryDir, { recursive: true });
     await fs.writeFile(
       path.join(entryDir, "index.yml"),
@@ -195,7 +195,7 @@ test("registry source does not parse ids by kind name", async () => {
     fileURLToPath(new URL("./registry.ts", import.meta.url)),
     "utf8",
   );
-  for (const kindName of ["tv-anime", "tv-series", "image-gallery", "games", "home"]) {
+  for (const kindName of ["anime", "tv-series", "image-gallery", "games", "home"]) {
     assert.equal(source.includes(kindName), false, kindName);
   }
 });

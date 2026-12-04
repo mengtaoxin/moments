@@ -41,6 +41,10 @@ export type GameCardEntry = {
   order?: number;
   /** Optional date used for sorting when `order` is absent. */
   date?: string;
+  /** Packaged host-mark URL from host-infos. Injected when `url` matches a host. */
+  hostIcon?: string;
+  /** Accessible name for that mark. Injected with `hostIcon`. */
+  linkLabel?: string;
 };
 
 /**
@@ -52,12 +56,16 @@ export type TvAnimeCardEntry = {
   url: string;
   /** Resolved/packaged cover image URL (relative path before build inject). */
   cover: string;
-  /** Entry folder name. Section id on the tv-anime page. */
+  /** Entry folder name. Section id on the anime page. */
   slug: string;
   /** Optional explicit sort key (ascending when present). */
   order?: number;
   /** Optional date used for sorting when `order` is absent. */
   date?: string;
+  /** Packaged host-mark URL from host-infos. Injected when `url` matches a host. */
+  hostIcon?: string;
+  /** Accessible name for that mark. Injected with `hostIcon`. */
+  linkLabel?: string;
 };
 
 /**
@@ -75,6 +83,10 @@ export type TvSeriesCardEntry = {
   order?: number;
   /** Optional date used for sorting when `order` is absent. */
   date?: string;
+  /** Packaged host-mark URL from host-infos. Injected when `url` matches a host. */
+  hostIcon?: string;
+  /** Accessible name for that mark. Injected with `hostIcon`. */
+  linkLabel?: string;
 };
 
 /**

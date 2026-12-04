@@ -1,0 +1,11 @@
+# Cover-card marks for games, anime, and tv series.
+# `host` matches that hostname and its subdomains. The longest match wins.
+# `icon` is a raster file in this folder (png, jpg, jpeg, gif, webp, avif).
+- host: imdb.com
+  icon: ./imdb.png
+- host: steampowered.com
+  icon: ./steam.png
+- host: steamcommunity.com
+  icon: ./steam.png
+- host: nintendo.com
+  icon: ./nintendo.png

@@ -16,10 +16,7 @@ function test(name: string, body: () => void): void {
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
 const siteDir = path.join(repoRoot, "packages/web");
 const contentPath = path.join(repoRoot, "packages/contents/pages/whispers");
-const coverPath = path.join(
-  repoRoot,
-  "packages/contents/pages/tv-anime/your-lie-in-april/cover.webp",
-);
+const coverPath = path.join(repoRoot, "packages/contents/pages/anime/your-lie-in-april/cover.webp");
 
 test("page module require()s about images and keeps href free of baseUrl", () => {
   const entries: readonly WhisperPageEntrySource[] = [
@@ -30,7 +27,7 @@ test("page module require()s about images and keeps href free of baseUrl", () =>
       about: [
         {
           label: "Your Lie in April",
-          href: "/pages/tv-anime#your-lie-in-april",
+          href: "/pages/anime#your-lie-in-april",
           imageAbsolutePath: coverPath,
         },
         {
@@ -49,7 +46,7 @@ test("page module require()s about images and keeps href free of baseUrl", () =>
 
   assert.match(source, new RegExp(`body: require\\("${escapeRegExp(bodyRequire)}"\\)\\.default`));
   assert.match(source, /label: "Your Lie in April"/);
-  assert.match(source, /href: "\/pages\/tv-anime#your-lie-in-april"/);
+  assert.match(source, /href: "\/pages\/anime#your-lie-in-april"/);
   assert.match(source, new RegExp(`image: require\\("${escapeRegExp(imageRequire)}"\\)\\.default`));
   assert.equal(source.includes("baseUrl"), false);
   assert.doesNotMatch(source, /href: "\/moments\//);

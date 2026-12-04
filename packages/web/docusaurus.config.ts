@@ -146,6 +146,7 @@ const config: Config = {
   plugins: [
     "./src/plugins/homepage.ts",
     "./src/plugins/shared-alias.ts",
+    "./src/plugins/host-infos.ts",
     "./src/plugins/whispers.ts",
     // After content plugins so their MDX rules are already on the webpack config.
     "./src/plugins/mdx-partial-front-matter.ts",

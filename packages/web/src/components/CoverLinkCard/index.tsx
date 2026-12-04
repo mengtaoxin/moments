@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { clsx } from "clsx";
 import useBrokenLinks from "@docusaurus/useBrokenLinks";
 import { ExternalLinkIcon } from "./ExternalLinkIcon";
-import { externalLinkMark } from "./external-link";
 import styles from "./styles.module.css";
 
 export type CoverLinkCardEntry = {
@@ -11,6 +10,10 @@ export type CoverLinkCardEntry = {
   cover: string;
   /** Entry folder name. Section id on the collection page. */
   slug: string;
+  /** Packaged host-mark URL from host-infos. Omitted when the URL host is unknown. */
+  hostIcon?: string;
+  /** Accessible name for the host mark. Injected with `hostIcon`. */
+  linkLabel?: string;
 };
 
 export type CoverLinkCardVariant = "wide" | "poster";
@@ -34,9 +37,9 @@ function titleTail(title: string): { lead: string; tail: string } | null {
  * The cover is not a link.
  */
 export function CoverLinkCard({ entry, variant }: CoverLinkCardProps): ReactNode {
-  const { title, url, cover, slug } = entry;
+  const { title, url, cover, slug, hostIcon, linkLabel } = entry;
   useBrokenLinks().collectAnchor(slug);
-  const mark = externalLinkMark(url);
+  const label = linkLabel ?? "Open link";
   const tail = titleTail(title);
   const open = (
     <a
@@ -44,18 +47,16 @@ export function CoverLinkCard({ entry, variant }: CoverLinkCardProps): ReactNode
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={mark.label}
-      title={mark.label}
+      aria-label={label}
+      title={label}
     >
-      <ExternalLinkIcon kind={mark.kind} />
+      <ExternalLinkIcon icon={hostIcon} />
     </a>
   );
 
   return (
     <section id={slug} className={clsx(styles.card, variant === "poster" && styles.poster)}>
-      <div
-        className={clsx(styles.frame, variant === "wide" ? styles.frameWide : styles.framePoster)}
-      >
+      <div className={styles.frame}>
         <img className={styles.cover} src={cover} alt="" loading="lazy" decoding="async" />
       </div>
       <div className={styles.body}>

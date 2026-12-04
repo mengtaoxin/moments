@@ -17,6 +17,12 @@ import {
   resolveWhisperCardAbout,
 } from "../about/resolve-whisper-about";
 import {
+  hostInfosDirectory,
+  loadHostInfos,
+  matchHostInfo,
+  type HostInfo,
+} from "../host-infos/host-infos";
+import {
   loadGalleryWorkspace,
   type GalleryCardKind,
   type GalleryWorkspaceEntries,
@@ -226,6 +232,7 @@ async function coverLinkEntriesToEstree(
   mdxFilePath: string,
   workspacePath: string,
   imageLoaderPrefix: string,
+  hostInfos: readonly HostInfo[],
 ): Promise<Expression> {
   const { valueToEstree } = await import("estree-util-value-to-estree");
   const mdxDir = path.dirname(mdxFilePath);
@@ -241,6 +248,21 @@ async function coverLinkEntriesToEstree(
         property("slug", valueToEstree(entry.slug) as Expression),
         property("cover", assetRequireExpression(requireString)),
       ];
+      const mark = matchHostInfo(entry.url, hostInfos);
+      if (mark) {
+        const relativeIconPath = toRequireRelativePath(
+          mdxDir,
+          path.dirname(mark.iconPath),
+          path.basename(mark.iconPath),
+        );
+        properties.push(
+          property(
+            "hostIcon",
+            assetRequireExpression(`${imageLoaderPrefix}${escapePath(relativeIconPath)}`),
+          ),
+          property("linkLabel", valueToEstree(mark.label) as Expression),
+        );
+      }
       if (entry.order !== undefined) {
         properties.push(property("order", valueToEstree(entry.order) as Expression));
       }
@@ -261,6 +283,7 @@ async function entriesToEstree(
   mdxFilePath: string,
   workspacePath: string,
   imageLoaderPrefix: string,
+  hostInfos: readonly HostInfo[],
 ): Promise<Expression> {
   if (cardKind === "ImageCard") {
     return imageCardEntriesToEstree(
@@ -276,6 +299,7 @@ async function entriesToEstree(
       mdxFilePath,
       workspacePath,
       imageLoaderPrefix,
+      hostInfos,
     );
   }
   throw new Error(
@@ -326,12 +350,17 @@ async function injectEntriesAttribute(
   workspacePath: string,
   imageLoaderPrefix: string,
 ): Promise<void> {
+  const hostInfos =
+    cardKind === "GameCard" || cardKind === "TvAnimeCard" || cardKind === "TvSeriesCard"
+      ? await loadHostInfos(hostInfosDirectory)
+      : [];
   const entriesExpression = await entriesToEstree(
     cardKind,
     entries,
     mdxFilePath,
     workspacePath,
     imageLoaderPrefix,
+    hostInfos,
   );
   setEntriesAttribute(node, entriesExpression);
 }

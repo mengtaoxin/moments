@@ -6,7 +6,7 @@ Moments is an npm workspaces monorepo. Editorial content, MDX contracts, site sp
 .
 ├── docs/                 # Contributor docs (this tree)
 ├── packages/
-│   ├── contents/         # Blogs, pages, and whispers (MD/MDX + assets)
+│   ├── contents/         # Blogs, pages, whispers, and host icons (MD/MDX + assets)
 │   ├── shared/           # MDX contracts: types + stub components
 │   ├── site-specs/       # Sole title / icon / header / home-page / typography (YAML + icon.png)
 │   └── web/              # Docusaurus app; consumes specs; derives icons + typography CSS
@@ -17,12 +17,12 @@ Moments is an npm workspaces monorepo. Editorial content, MDX contracts, site sp
 
 ## Packages
 
-| Package               | Role                                                                                                              |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `@moments/contents`   | Source for homepage MDX, docs (`pages/`), blog (`blogs/<year>/<slug>/`), and whispers (`pages/whispers/<year>/…`) |
-| `@moments/shared`     | Types and stub MDX components imported by content                                                                 |
-| `@moments/site-specs` | Sole title / header / home-page / typography / source icon (`site-specs.yml` + `icon.png`)                        |
-| `@moments/web`        | Site: consumes specs, derives icons + typography CSS, CJK spacing, `src/`, `static/`                              |
+| Package               | Role                                                                                                                                          |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@moments/contents`   | Source for homepage MDX, docs (`pages/`), blog (`blogs/<year>/<slug>/`), whispers (`pages/whispers/<year>/…`), and host icons (`host-infos/`) |
+| `@moments/shared`     | Types and stub MDX components imported by content                                                                                             |
+| `@moments/site-specs` | Sole title / header / home-page / typography / source icon (`site-specs.yml` + `icon.png`)                                                    |
+| `@moments/web`        | Site: consumes specs, derives icons + typography CSS, CJK spacing, `src/`, `static/`                                                          |
 
 ### Site specs (title / icon / header / home-page / typography)
 
@@ -42,9 +42,31 @@ Moments is an npm workspaces monorepo. Editorial content, MDX contracts, site sp
 - Gallery pages: author MDX imports `Gallery` + a card from `@moments/shared` and uses `<Gallery path="." card={…} layout="stack"|"flex" />`; Workspace entry folders sit beside the page MDX
 - Image Gallery: `packages/contents/pages/image-gallery/index.mdx` with `<Gallery path="." card={ImageCard} layout="stack" />`; date-stamp entry folders (see below)
 - Games: `packages/contents/pages/games/index.mdx` with `<Gallery path="." card={GameCard} layout="flex" />`; kebab slug entry folders (see below); not in site-specs header
-- 番剧: `packages/contents/pages/tv-anime/index.mdx` with `<Gallery path="." card={TvAnimeCard} layout="flex" />`; kebab slug entry folders (see below); not in site-specs header
+- 动漫: `packages/contents/pages/anime/index.mdx` with `<Gallery path="." card={TvAnimeCard} layout="flex" />`; kebab slug entry folders (see below); not in site-specs header
 - 连续剧: `packages/contents/pages/tv-series/index.mdx` with `<Gallery path="." card={TvSeriesCard} layout="flex" />`; kebab slug entry folders (see below); not in site-specs header
 - Whispers: page MDX at `packages/contents/pages/whispers/index.mdx` with `<Gallery path="." card={WhisperCard} layout="stack" />`; entries under `<year>/<YYYYMMDD-hhmmss>/` (see below); routes `/pages/whispers` and `/pages/whispers/page/N`
+- Host marks: `packages/contents/host-infos/index.yml` maps a hostname to an icon file in that folder. Cover cards use the icon when the entry URL matches.
+
+### Host marks (`host-infos`)
+
+One catalog for every cover-card link (games, anime, tv series):
+
+```text
+packages/contents/host-infos/
+  index.yml                 # list of { host, icon }
+  imdb.png
+  steam.png                 # steampowered.com and steamcommunity.com
+  nintendo.png
+```
+
+```yaml
+- host: nintendo.com
+  icon: ./nintendo.png
+```
+
+- `host` is a hostname with no scheme or path. It matches that host and its subdomains (`www.nintendo.com` matches `nintendo.com`). The longest match wins. A duplicate host fails the build.
+- `icon` is a raster path inside this folder (`png`, `jpg`, `jpeg`, `gif`, `webp`, `avif`). A missing file, an absolute path, or a path that leaves the folder fails the build.
+- The mark sits beside the title (`target=_blank`). Its accessible name is `Open in <host>`. A URL whose host is not listed keeps the plain external arrow.
 
 ### Gallery (shared Workspace)
 
@@ -65,7 +87,7 @@ import { Gallery, GameCard, ImageCard, TvAnimeCard, TvSeriesCard, WhisperCard } 
 - `layout` is page-chosen: `stack` (single column) or `flex` (wrap); runtime default is `stack`.
 - Each entry folder must contain **exactly one** of `index.md` | `index.mdx` | `index.yml` | `index.yaml` | `index.json` (0 or many → build error with path). Markdown/MDX: front matter + optional body; YAML/JSON: data only.
 - Build: `packages/web/src/plugins/gallery-workspace.ts` discovers/validates; `remark-gallery` injects packable `entries` (resource fields and non-empty Markdown/MDX bodies → `require(...).default` as MDX components). Unknown card, missing assets, or folder/index violations fail the build with paths in the error.
-- Docs config excludes entry folders: `exclude: …, "image-gallery/*/**", "games/*/**", "tv-anime/*/**", "tv-series/*/**", "whispers/**"` (entire whispers tree so the list plugin owns `/pages/whispers` + `/page/N`).
+- Docs config excludes entry folders: `exclude: …, "image-gallery/*/**", "games/*/**", "anime/*/**", "tv-series/*/**", "whispers/**"` (entire whispers tree so the list plugin owns `/pages/whispers` + `/page/N`).
 
 ### Image Gallery Workspace (`ImageCard`)
 
@@ -83,6 +105,7 @@ packages/contents/pages/image-gallery/
 - Required fields: `title` and `date` (`YYYY-MM-DD HH:mm:ss`). Folder name must be `YYYYMMDD-hhmmss` and match `date`, or the build fails.
 - Markdown/MDX body (when using `index.md` / `index.mdx`) is the entry introduction; build injects `require(<index>).default` as `introduction` (omitted when empty).
 - Entries sort date-descending; lightbox stays within one card.
+- Thumbnails share one height. Width follows each file's aspect ratio (not cropped, not stretched).
 
 ### Games Workspace (`GameCard`)
 
@@ -98,14 +121,14 @@ packages/contents/pages/games/
 
 - Folder name: lowercase kebab (`[a-z0-9]+(?:-[a-z0-9]+)*`).
 - Required index fields: `title`, `url`, `cover` (relative asset path). Optional `order` / `date` for sorting (else stable by slug).
-- UI: wide cover (not a link), title, and a Steam or IMDb icon beside the title (`target=_blank`). The icon follows the URL host.
+- UI: wide cover at a shared height, width following the file's aspect ratio (not cropped, not stretched, not a link), title, and a host icon from `host-infos` beside the title (`target=_blank`). The icon follows the URL host.
 
-### 番剧 Workspace (`TvAnimeCard`)
+### 动漫 Workspace (`TvAnimeCard`)
 
-Slug folders beside the tv-anime page MDX (not in the site header):
+Slug folders beside the anime page MDX (not in the site header):
 
 ```text
-packages/contents/pages/tv-anime/
+packages/contents/pages/anime/
   index.mdx                 # only docs route; Gallery + TvAnimeCard
   {kebab-slug}/             # e.g. your-lie-in-april (excluded from docs routes)
     index.yml               # or md/mdx/yaml/json; required title, url, cover
@@ -114,7 +137,7 @@ packages/contents/pages/tv-anime/
 
 - Folder name: lowercase kebab (`[a-z0-9]+(?:-[a-z0-9]+)*`).
 - Required index fields: `title`, `url`, `cover` (relative asset path). Optional `order` / `date` for sorting (else stable by slug).
-- UI: poster cover (3:4 frame, not a link), title, and a Steam or IMDb icon beside the title (`target=_blank`). The icon follows the URL host.
+- UI: poster cover at a shared height, width following the file's aspect ratio (not cropped, not stretched, not a link), title, and a host icon from `host-infos` beside the title (`target=_blank`). The icon follows the URL host.
 
 ### 连续剧 Workspace (`TvSeriesCard`)
 
@@ -130,7 +153,7 @@ packages/contents/pages/tv-series/
 
 - Folder name: lowercase kebab (`[a-z0-9]+(?:-[a-z0-9]+)*`).
 - Required index fields: `title`, `url`, `cover` (relative asset path). Optional `order` / `date` for sorting (else stable by slug).
-- UI: poster cover (3:4 frame, not a link), title, and a Steam or IMDb icon beside the title (`target=_blank`). The icon follows the URL host.
+- UI: poster cover at a shared height, width following the file's aspect ratio (not cropped, not stretched, not a link), title, and a host icon from `host-infos` beside the title (`target=_blank`). The icon follows the URL host.
 
 ### Whispers Workspace (`WhisperCard`)
 
@@ -147,7 +170,7 @@ packages/contents/pages/whispers/
 - Shell `index.mdx`: front matter supplies list-page title/description; body has the heading/lede and `<Gallery path="." card={WhisperCard} layout="stack" />`. Shared stub + web real component via alias (`shared-shim`).
 - Front matter on each entry `index.md(x)`: required `date` as `YYYY-MM-DD HH:mm:ss` (no title required). Directory year and folder name must be `YYYYMMDD-hhmmss` and match `date`, or the build fails. Markdown/MDX body is the whisper content; build injects `require(<index>).default` as `body` (omitted when empty).
 - Optional `about` is a YAML list of unique non-empty strings (order is display order). Omit it and the card has no related row; a scalar, an empty list, an empty string, a non-string, or a duplicate fails the build. Each string is an opaque id whose shape is owned by one kind module under `packages/web/src/about/kinds/` (`match`, then `resolve`). Do not add a second universal type/path id. Exactly one kind must claim the string, and the target must exist at build time, or the build fails. The card shows the resolved label as an in-site link; entries without a detail page use a collection-page or list-page anchor. Shapes:
-  - 番剧: `tv-anime/<kebab>` is one lowercase kebab segment (`kinds/tv-anime.ts`); the link is `/pages/tv-anime#<slug>`.
+  - 动漫: `anime/<kebab>` is one lowercase kebab segment (`kinds/anime.ts`); the link is `/pages/anime#<slug>`.
   - 连续剧: `tv-series/<kebab>` is one lowercase kebab segment (`kinds/tv-series.ts`); the link is `/pages/tv-series#<slug>`.
   - 游戏: `games/<kebab>` is one lowercase kebab segment (`kinds/games.ts`); the link is `/pages/games#<slug>`.
   - 图片: `image-gallery/<YYYYMMDD-hhmmss>` is one stamp (`kinds/image-gallery.ts`); the link is `/pages/image-gallery#<stamp>`.
@@ -165,7 +188,7 @@ MDX imports `@moments/shared` stubs. At build time, `packages/web` aliases that 
 
 ### Web app layout (high level)
 
-- `packages/web/docusaurus.config.ts` — routes, content paths, `baseUrl` from `BASE_URL` (default `/`; GitHub Pages sets `/moments/`); title/navbar/home-page from `@moments/site-specs`; Google Fonts preconnect + stylesheet from site-specs `typography.webFonts`; docs exclude for Gallery Workspaces (`image-gallery/*/**`, `games/*/**`, `tv-anime/*/**`, `tv-series/*/**`, `whispers/**`); docs/blog/whispers `remarkPlugins` include CJK spacing (+ `remark-gallery` on docs)
+- `packages/web/docusaurus.config.ts` — routes, content paths, `baseUrl` from `BASE_URL` (default `/`; GitHub Pages sets `/moments/`); title/navbar/home-page from `@moments/site-specs`; Google Fonts preconnect + stylesheet from site-specs `typography.webFonts`; docs exclude for Gallery Workspaces (`image-gallery/*/**`, `games/*/**`, `anime/*/**`, `tv-series/*/**`, `whispers/**`); docs/blog/whispers `remarkPlugins` include CJK spacing (+ `remark-gallery` on docs)
 - `packages/web/scripts/generate-site-icons.mts` — derives favicon/PWA/OG icons from site-specs `icon.png`
 - `packages/web/scripts/generate-typography-css.mts` — derives Infima/CSS tokens from site-specs `typography`
 - `packages/web/src/remark/remark-cjk-spacing.ts` — CJK↔Latin/digit/punctuation spacing (skips code); MDX remark plugin for docs/blog/homepage/whispers (shell + entry bodies)

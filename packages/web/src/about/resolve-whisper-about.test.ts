@@ -59,13 +59,13 @@ test("phase 2 resolves about refs in author order and omits a missing picture", 
     await writeFile(
       workspace,
       INDEX_RELATIVE_PATH,
-      `---\n${DATE_LINE}\nabout:\n  - tv-anime/your-lie-in-april\n  - home\n---\n\nBody\n`,
+      `---\n${DATE_LINE}\nabout:\n  - anime/your-lie-in-april\n  - home\n---\n\nBody\n`,
     );
 
     const loaded = await loadWhisperCardWorkspace(workspace, parseFrontMatter);
     const phase1 = loaded[0];
     assert.ok(phase1);
-    assert.deepEqual(phase1.aboutRefs, ["tv-anime/your-lie-in-april", "home"]);
+    assert.deepEqual(phase1.aboutRefs, ["anime/your-lie-in-april", "home"]);
     assert.equal(Object.hasOwn(phase1, "about"), false);
 
     const resolved = await resolveWhisperCardAbout(loaded, resolveOptions(contentsRoot));
@@ -81,10 +81,10 @@ test("phase 2 resolves about refs in author order and omits a missing picture", 
     assert.ok(anime);
     assert.ok(home);
     assert.equal(anime.label, "Your Lie in April");
-    assert.equal(anime.href, "/pages/tv-anime#your-lie-in-april");
+    assert.equal(anime.href, "/pages/anime#your-lie-in-april");
     assert.equal(
       anime.imageAbsolutePath,
-      path.join(contentsRoot, "pages/tv-anime/your-lie-in-april/cover.webp"),
+      path.join(contentsRoot, "pages/anime/your-lie-in-april/cover.webp"),
     );
     assert.equal(home.label, loadSiteSpecs().title);
     assert.equal(home.href, "/");
@@ -107,7 +107,7 @@ test("a whisper entry that omits about has no about field after phase 2", async 
 
 test("a missing about target fails with the whisper index path and ref", async () => {
   await withTempDir("whisper-about-", async (workspace) => {
-    const ref = "tv-anime/missing-show";
+    const ref = "anime/missing-show";
     await writeFile(workspace, INDEX_RELATIVE_PATH, `---\n${DATE_LINE}\nabout:\n  - ${ref}\n---\n`);
 
     const loaded = await loadWhisperCardWorkspace(workspace, parseFrontMatter);
@@ -117,7 +117,7 @@ test("a missing about target fails with the whisper index path and ref", async (
         assert.ok(error instanceof Error);
         assert.match(error.message, /"about"/);
         assert.match(error.message, /2026\/20261204-120000\/index\.md/);
-        assert.match(error.message, /tv-anime\/missing-show/);
+        assert.match(error.message, /anime\/missing-show/);
         assert.doesNotMatch(error.message, /no about kind claimed/);
         return true;
       },
@@ -130,7 +130,7 @@ test("a duplicate about ref still fails in phase 1 with the index path and ref",
     await writeFile(
       workspace,
       INDEX_RELATIVE_PATH,
-      `---\n${DATE_LINE}\nabout:\n  - tv-anime/your-lie-in-april\n  - tv-anime/your-lie-in-april\n---\n`,
+      `---\n${DATE_LINE}\nabout:\n  - anime/your-lie-in-april\n  - anime/your-lie-in-april\n---\n`,
     );
 
     await assert.rejects(
@@ -143,7 +143,7 @@ test("a duplicate about ref still fails in phase 1 with the index path and ref",
         assert.match(error.message, /"about"/);
         assert.match(error.message, /duplicate ref/);
         assert.match(error.message, /2026\/20261204-120000\/index\.md/);
-        assert.match(error.message, /tv-anime\/your-lie-in-april/);
+        assert.match(error.message, /anime\/your-lie-in-april/);
         return true;
       },
     );
@@ -233,7 +233,7 @@ test("resolver source does not load the whisper workspace or branch on kind ids"
     "utf8",
   );
   assert.equal(source.includes("loadWhisperCardWorkspace"), false);
-  for (const kindName of ["tv-anime", "tv-series", "image-gallery", "games", "blog", "whispers/"]) {
+  for (const kindName of ["anime", "tv-series", "image-gallery", "games", "blog", "whispers/"]) {
     assert.equal(source.includes(kindName), false, kindName);
   }
 });
@@ -246,7 +246,7 @@ test("WhisperCard renders about links and does not branch on kind ids", async ()
   assert.match(source, /aria-label="About"/);
   assert.match(source, /@docusaurus\/Link/);
   assert.match(source, /alt=""/);
-  for (const kindName of ["tv-anime", "tv-series", "image-gallery", "games", "blog", "whispers/"]) {
+  for (const kindName of ["anime", "tv-series", "image-gallery", "games", "blog", "whispers/"]) {
     assert.equal(source.includes(kindName), false, kindName);
   }
 });

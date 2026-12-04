@@ -1,8 +1,44 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 /** Card section: heading → title row → card. */
 function coverLinkCard(page: Page, title: string) {
   return page.getByRole("heading", { name: title, exact: true }).locator("xpath=../..");
+}
+
+/** Cover image. The host mark is an img inside the title link, so it is not a cover. */
+function coverImage(card: Locator) {
+  return card.locator("xpath=.//img[not(ancestor::a)]");
+}
+
+/** Thumbnail box follows the file's own ratio: no fixed frame, no crop. */
+async function coverBox(image: Locator) {
+  await image.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => image.evaluate((node) => (node as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+
+  return image.evaluate((node) => {
+    const img = node as HTMLImageElement;
+    const rect = img.getBoundingClientRect();
+    const frame = img.parentElement;
+    return {
+      naturalWidth: img.naturalWidth,
+      naturalHeight: img.naturalHeight,
+      renderedWidth: rect.width,
+      renderedHeight: rect.height,
+      frameAspectRatio: frame ? getComputedStyle(frame).aspectRatio : "",
+    };
+  });
+}
+
+function expectIntrinsicCover(box: Awaited<ReturnType<typeof coverBox>>) {
+  expect(box.naturalHeight).toBeGreaterThan(0);
+  expect(box.renderedWidth).toBeGreaterThan(0);
+  expect(box.renderedHeight).toBeGreaterThan(0);
+  const natural = box.naturalWidth / box.naturalHeight;
+  const rendered = box.renderedWidth / box.renderedHeight;
+  expect(Math.abs(rendered - natural)).toBeLessThan(0.02);
+  expect(box.frameAspectRatio).toBe("auto");
 }
 
 test.describe("site smoke", () => {
@@ -101,17 +137,35 @@ test.describe("site smoke", () => {
     await expect(page).toHaveTitle(/Games/);
 
     const card = coverLinkCard(page, "Raging Loop");
-    const link = card.getByRole("link", { name: "Open in Steam" });
+    const link = card.getByRole("link", { name: "Open in steampowered.com" });
     await expect(link).toBeVisible();
     await expect(link).toHaveAttribute(
       "href",
       "https://store.steampowered.com/app/648100/Raging_Loop/",
     );
     await expect(link).toHaveAttribute("target", "_blank");
-    await expect(link.locator("svg")).toBeVisible();
+    await expect(link.locator("img")).toBeVisible();
+    await expect
+      .poll(() => link.locator("img").evaluate((node) => (node as HTMLImageElement).naturalWidth))
+      .toBeGreaterThan(0);
     await expect(page.getByRole("link", { name: "Raging Loop" })).toHaveCount(0);
 
-    const image = card.locator("img");
+    const botw = coverLinkCard(page, "荒野之息");
+    const nintendo = botw.getByRole("link", { name: "Open in nintendo.com" });
+    await expect(nintendo).toBeVisible();
+    await expect(nintendo).toHaveAttribute(
+      "href",
+      "https://www.nintendo.com/us/store/products/the-legend-of-zelda-breath-of-the-wild-switch/",
+    );
+    await expect(nintendo).toHaveAttribute("target", "_blank");
+    await expect(nintendo.locator("img")).toBeVisible();
+    await expect
+      .poll(() =>
+        nintendo.locator("img").evaluate((node) => (node as HTMLImageElement).naturalWidth),
+      )
+      .toBeGreaterThan(0);
+
+    const image = coverImage(card);
     await expect(image).toBeVisible();
     expect(await image.evaluate((node) => node.closest("a") !== null)).toBe(false);
     const src = await image.getAttribute("src");
@@ -120,21 +174,24 @@ test.describe("site smoke", () => {
     expect(cover.ok()).toBe(true);
   });
 
-  test("tv anime list opens IMDb from the mark beside the title", async ({ page }) => {
+  test("anime list opens IMDb from the mark beside the title", async ({ page }) => {
     await page.goto("/pages/");
     await page.getByRole("link", { name: "Anime" }).click();
-    await expect(page).toHaveURL(/\/pages\/tv-anime\/?$/);
+    await expect(page).toHaveURL(/\/pages\/anime\/?$/);
     await expect(page).toHaveTitle(/Anime/);
 
     const card = coverLinkCard(page, "Your Lie in April");
-    const link = card.getByRole("link", { name: "Open in IMDb" });
+    const link = card.getByRole("link", { name: "Open in imdb.com" });
     await expect(link).toBeVisible();
     await expect(link).toHaveAttribute("href", "https://www.imdb.com/title/tt3895150/");
     await expect(link).toHaveAttribute("target", "_blank");
-    await expect(link.locator("svg")).toBeVisible();
+    await expect(link.locator("img")).toBeVisible();
+    await expect
+      .poll(() => link.locator("img").evaluate((node) => (node as HTMLImageElement).naturalWidth))
+      .toBeGreaterThan(0);
     await expect(page.getByRole("link", { name: "Your Lie in April" })).toHaveCount(0);
 
-    const image = card.locator("img");
+    const image = coverImage(card);
     await expect(image).toBeVisible();
     expect(await image.evaluate((node) => node.closest("a") !== null)).toBe(false);
     const src = await image.getAttribute("src");
@@ -157,15 +214,15 @@ test.describe("site smoke", () => {
 
     for (const show of series) {
       const card = coverLinkCard(page, show.name);
-      const link = card.getByRole("link", { name: "Open in IMDb" });
+      const link = card.getByRole("link", { name: "Open in imdb.com" });
       await expect(link).toBeVisible();
       await expect(link).toHaveAttribute("href", show.href);
       await expect(link).toHaveAttribute("target", "_blank");
-      await expect(link.locator("svg")).toBeVisible();
-      expect(await card.locator("img").evaluate((node) => node.closest("a") !== null)).toBe(false);
+      await expect(link.locator("img")).toBeVisible();
+      expect(await coverImage(card).evaluate((node) => node.closest("a") !== null)).toBe(false);
     }
 
-    const image = coverLinkCard(page, "Friends").locator("img");
+    const image = coverImage(coverLinkCard(page, "Friends"));
     await expect(image).toBeVisible();
     const src = await image.getAttribute("src");
     expect(src).toBeTruthy();
@@ -178,10 +235,37 @@ test.describe("site smoke", () => {
     const card = page.locator("article").filter({ hasText: "今天又看了一遍四月是你的谎言" });
     const link = card.getByRole("link", { name: "Your Lie in April" });
     await expect(link).toBeVisible();
-    await expect(link).toHaveAttribute("href", "/pages/tv-anime#your-lie-in-april");
+    await expect(link).toHaveAttribute("href", "/pages/anime#your-lie-in-april");
 
-    await page.goto("/pages/tv-anime/");
+    await page.goto("/pages/anime/");
     await expect(page.locator("#your-lie-in-april")).toHaveCount(1);
+  });
+
+  test("gallery covers share one height and keep each image's aspect ratio", async ({ page }) => {
+    const paths = ["/pages/games/", "/pages/image-gallery/", "/pages/anime/", "/pages/tv-series/"];
+
+    for (const path of paths) {
+      await page.goto(path);
+      const images = page.locator("article").locator("xpath=.//img[not(ancestor::a)]");
+      await expect(images.first()).toBeVisible();
+      const count = await images.count();
+      expect(count).toBeGreaterThan(0);
+      const boxes: Awaited<ReturnType<typeof coverBox>>[] = [];
+      for (let index = 0; index < count; index += 1) {
+        const box = await coverBox(images.nth(index));
+        expectIntrinsicCover(box);
+        boxes.push(box);
+      }
+
+      const heights = boxes.map((box) => box.renderedHeight);
+      expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(2);
+
+      const ratios = boxes.map((box) => box.naturalWidth / box.naturalHeight);
+      const widths = boxes.map((box) => box.renderedWidth);
+      if (Math.max(...ratios) - Math.min(...ratios) > 0.02) {
+        expect(Math.max(...widths) - Math.min(...widths)).toBeGreaterThan(4);
+      }
+    }
   });
 
   test("image gallery loads", async ({ page }) => {

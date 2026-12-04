@@ -5,7 +5,7 @@ import type { AboutKind, AboutResolveContext, AboutResolvedLink } from "../types
 
 /** Lowercase kebab segment. Same character rule as gallery workspace slug folders. */
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const PREFIX = "tv-anime/";
+const PREFIX = "anime/";
 
 function slugFromRef(ref: string): string | undefined {
   if (!ref.startsWith(PREFIX)) {
@@ -18,20 +18,20 @@ function slugFromRef(ref: string): string | undefined {
   return slug;
 }
 
-async function resolveTvAnime(ref: string, ctx: AboutResolveContext): Promise<AboutResolvedLink> {
+async function resolveAnime(ref: string, ctx: AboutResolveContext): Promise<AboutResolvedLink> {
   const slug = slugFromRef(ref);
   if (slug === undefined) {
-    throw aboutRefError(ctx.whisperIndexPath, ref, "not a tv-anime id.");
+    throw aboutRefError(ctx.whisperIndexPath, ref, "not an anime id.");
   }
 
-  const workspace = path.join(ctx.contentsRoot, "pages", "tv-anime");
+  const workspace = path.join(ctx.contentsRoot, "pages", "anime");
   await requireAboutEntryDirectory(path.join(workspace, slug), ctx.whisperIndexPath, ref);
 
   try {
     const loaded = await loadCoverLinkEntry("TvAnimeCard", workspace, slug, ctx.parseFrontMatter);
     return {
       label: loaded.title,
-      href: `/pages/tv-anime#${loaded.slug}`,
+      href: `/pages/anime#${loaded.slug}`,
       imageAbsolutePath: loaded.coverAbsolutePath,
     };
   } catch (error) {
@@ -39,9 +39,9 @@ async function resolveTvAnime(ref: string, ctx: AboutResolveContext): Promise<Ab
   }
 }
 
-export const tvAnimeKind = {
+export const animeKind = {
   match(ref: string): boolean {
     return slugFromRef(ref) !== undefined;
   },
-  resolve: resolveTvAnime,
+  resolve: resolveAnime,
 } satisfies AboutKind;
