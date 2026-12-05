@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import useBrokenLinks from "@docusaurus/useBrokenLinks";
 import type { SongCardEntry, SongCardProps } from "@moments/shared/types";
 import { ExternalLinkIcon } from "../CoverLinkCard/ExternalLinkIcon";
+import { DeferredImage } from "../DeferredImage";
 import styles from "./styles.module.css";
 
 export type { SongCardEntry, SongCardProps };
@@ -41,7 +42,13 @@ export function SongCard({ entry }: SongCardProps): ReactNode {
   return (
     <section id={slug} className={styles.card}>
       <div className={styles.frame}>
-        <img className={styles.cover} src={cover} alt="" loading="lazy" decoding="async" />
+        <DeferredImage
+          className={styles.cover}
+          src={cover.src}
+          alt=""
+          width={cover.width}
+          height={cover.height}
+        />
       </div>
       <div className={styles.body}>
         <h2 className={styles.title} aria-label={title}>

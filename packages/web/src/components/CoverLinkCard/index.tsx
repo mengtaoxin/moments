@@ -1,17 +1,19 @@
 import type { ReactNode } from "react";
 import { clsx } from "clsx";
 import useBrokenLinks from "@docusaurus/useBrokenLinks";
+import type { SizedImage } from "@moments/shared/types";
+import { DeferredImage } from "../DeferredImage";
 import { ExternalLinkIcon } from "./ExternalLinkIcon";
 import styles from "./styles.module.css";
 
 export type CoverLinkCardEntry = {
   title: string;
   url: string;
-  cover: string;
+  cover: SizedImage;
   /** Entry folder name. Section id on the collection page. */
   slug: string;
-  /** Packaged host-mark URL from host-infos. Omitted when the URL host is unknown. */
-  hostIcon?: string;
+  /** Packaged host mark from host-infos. Omitted when the URL host is unknown. */
+  hostIcon?: SizedImage;
   /** Accessible name for the host mark. Injected with `hostIcon`. */
   linkLabel?: string;
 };
@@ -57,7 +59,13 @@ export function CoverLinkCard({ entry, variant }: CoverLinkCardProps): ReactNode
   return (
     <section id={slug} className={clsx(styles.card, variant === "poster" && styles.poster)}>
       <div className={styles.frame}>
-        <img className={styles.cover} src={cover} alt="" loading="lazy" decoding="async" />
+        <DeferredImage
+          className={styles.cover}
+          src={cover.src}
+          alt=""
+          width={cover.width}
+          height={cover.height}
+        />
       </div>
       <div className={styles.body}>
         <h2 className={styles.title} aria-label={title}>

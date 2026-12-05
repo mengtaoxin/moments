@@ -5,11 +5,13 @@ import { parseMarkdownFile } from "@docusaurus/utils";
 import type {
   GameCardEntry,
   GalleryEntryImage,
+  SizedImage,
   SongCardEntry,
   TvAnimeCardEntry,
   TvSeriesCardEntry,
 } from "@moments/shared";
 import { load as loadYaml } from "js-yaml";
+import { readRasterImageSize } from "../images/raster-size.ts";
 
 /** Supported per-entry index basenames (exactly one required). */
 export const GALLERY_INDEX_NAMES = [
@@ -112,7 +114,7 @@ export type CoverLinkCardKind = "GameCard" | "TvAnimeCard" | "TvSeriesCard";
 type CoverLinkCardEntry = {
   title: string;
   url: string;
-  cover: string;
+  cover: SizedImage;
   /** Entry folder name. Section id on the collection page. */
   slug: string;
   order?: number;
@@ -584,13 +586,20 @@ async function loadImageCardImages(
     }
   }
 
-  return indices.map((index) => {
-    const absoluteSrc = byIndex.get(index);
-    if (absoluteSrc === undefined) {
-      throw new Error(`${label}: missing image-${index}.* after validation.`);
-    }
-    return { src: assetPathRelativeToWorkspace(workspacePath, absoluteSrc) };
-  });
+  return Promise.all(
+    indices.map(async (index) => {
+      const absoluteSrc = byIndex.get(index);
+      if (absoluteSrc === undefined) {
+        throw new Error(`${label}: missing image-${index}.* after validation.`);
+      }
+      const { width, height } = await readRasterImageSize(absoluteSrc);
+      return {
+        src: assetPathRelativeToWorkspace(workspacePath, absoluteSrc),
+        width,
+        height,
+      };
+    }),
+  );
 }
 
 async function loadImageCardEntry(
@@ -756,7 +765,12 @@ async function loadCoverLinkCardEntry(
     );
   }
 
-  const cover = assetPathRelativeToWorkspace(workspacePath, absoluteCover);
+  const { width, height } = await readRasterImageSize(absoluteCover);
+  const cover: SizedImage = {
+    src: assetPathRelativeToWorkspace(workspacePath, absoluteCover),
+    width,
+    height,
+  };
 
   const entry: LoadedCoverLinkCardEntry = {
     title,
@@ -802,7 +816,7 @@ export async function loadCoverLinkEntry(
   return {
     title: loaded.title,
     slug: loaded.folderName,
-    coverAbsolutePath: path.resolve(absoluteWorkspace, loaded.cover),
+    coverAbsolutePath: path.resolve(absoluteWorkspace, loaded.cover.src),
   };
 }
 
@@ -970,7 +984,12 @@ async function loadSongCardFolderEntry(
     );
   }
 
-  const cover = assetPathRelativeToWorkspace(workspacePath, absoluteCover);
+  const { width, height } = await readRasterImageSize(absoluteCover);
+  const cover: SizedImage = {
+    src: assetPathRelativeToWorkspace(workspacePath, absoluteCover),
+    width,
+    height,
+  };
 
   const entry: LoadedSongCardEntry = {
     title,
@@ -1013,7 +1032,7 @@ export async function loadSongCardEntry(
   return {
     title: loaded.title,
     slug: loaded.folderName,
-    coverAbsolutePath: path.resolve(absoluteWorkspace, loaded.cover),
+    coverAbsolutePath: path.resolve(absoluteWorkspace, loaded.cover.src),
   };
 }
 

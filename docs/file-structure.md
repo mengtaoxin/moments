@@ -67,8 +67,8 @@ packages/contents/host-infos/
 ```
 
 - `host` is a hostname with no scheme or path. It matches that host and its subdomains (`www.nintendo.com` matches `nintendo.com`). The longest match wins. A duplicate host fails the build.
-- `icon` is a raster path inside this folder (`png`, `jpg`, `jpeg`, `gif`, `webp`, `avif`). A missing file, an absolute path, or a path that leaves the folder fails the build.
-- The mark sits beside the title (`target=_blank`). Its accessible name is `Open in <host>`. A URL whose host is not listed keeps the plain external arrow.
+- `icon` is a raster path inside this folder (`png`, `jpg`, `jpeg`, `gif`, `webp`, `avif`). A missing file, an absolute path, or a path that leaves the folder fails the build. Build injects intrinsic width/height for the mark; authors do not write sizes (see Gallery images under Gallery below).
+- The mark sits beside the title (`target=_blank`). Its accessible name is `Open in <host>`. A URL whose host is not listed keeps the plain external arrow. Marks use the same `DeferredImage` skeleton + viewport prefetch as other Gallery rasters.
 
 ### Gallery (shared Workspace)
 
@@ -99,6 +99,8 @@ import {
 - Each entry folder must contain **exactly one** of `index.md` | `index.mdx` | `index.yml` | `index.yaml` | `index.json` (0 or many → build error with path). Markdown/MDX: front matter + optional body; YAML/JSON: data only.
 - Build: `packages/web/src/plugins/gallery-workspace.ts` discovers/validates; `remark-gallery` injects packable `entries` (resource fields and non-empty Markdown/MDX bodies → `require(...).default` as MDX components). Unknown card, missing assets, or folder/index violations fail the build with paths in the error.
 - Docs config excludes entry folders: `exclude: …, "image-gallery/*/**", "games/*/**", "anime/*/**", "tv-series/*/**", "songs/*/**", "whispers/**"` (entire whispers tree so the list plugin owns `/pages/whispers` + `/page/N`).
+- Runtime raster images (ImageCard thumbs and lightbox, cover / SongCard covers, Whisper `about` thumbs, `host-infos` marks) are `SizedImage` `{ src, width, height }`. Build reads intrinsic width/height (via `sharp` metadata) and injects them; authors do **not** write sizes in front matter or `host-infos`. A read failure fails the build with the path.
+- UI renders those images through web `DeferredImage` (not an author `@moments/shared` API): a light shimmer skeleton uses the injected aspect ratio so the box matches the final image under the existing shared `max-height` / icon-size constraints (no crop, no stretch, no CLS). Viewport prefetch uses `IntersectionObserver` with `rootMargin: "100% 0px"` (~one screen) before assigning a requestable `src` — not browser-native `loading="lazy"` as the defer strategy. Lightbox (and other immediately needed) images pass `eager` to skip observation and load at once.
 
 ### Image Gallery Workspace (`ImageCard`)
 
@@ -116,7 +118,7 @@ packages/contents/pages/image-gallery/
 - Required fields: `title` and `date` (`YYYY-MM-DD HH:mm:ss`). Folder name must be `YYYYMMDD-hhmmss` and match `date`, or the build fails.
 - Markdown/MDX body (when using `index.md` / `index.mdx`) is the entry introduction; build injects `require(<index>).default` as `introduction` (omitted when empty).
 - Entries sort date-descending; lightbox stays within one card.
-- Thumbnails share one height. Width follows each file's aspect ratio (not cropped, not stretched).
+- Thumbnails share one height. Width follows each file's aspect ratio (not cropped, not stretched). Until each image loads, a shimmer skeleton holds that same ratio (build-injected sizes + `DeferredImage`; lightbox uses `eager`).
 
 ### Games Workspace (`GameCard`)
 
@@ -132,7 +134,7 @@ packages/contents/pages/games/
 
 - Folder name: lowercase kebab (`[a-z0-9]+(?:-[a-z0-9]+)*`).
 - Required index fields: `title`, `url`, `cover` (relative asset path). Optional `order` / `date` for sorting (else stable by slug).
-- UI: wide cover at a shared height, width following the file's aspect ratio (not cropped, not stretched, not a link), title, and a host icon from `host-infos` beside the title (`target=_blank`). The icon follows the URL host.
+- UI: wide cover at a shared height, width following the file's aspect ratio (not cropped, not stretched, not a link), title, and a host icon from `host-infos` beside the title (`target=_blank`). The icon follows the URL host. Cover and host mark use build-injected sizes + `DeferredImage` skeleton / viewport prefetch (authors do not write width/height).
 
 ### Songs Workspace (`SongCard`)
 
@@ -149,8 +151,8 @@ packages/contents/pages/songs/
 - Folder name: lowercase kebab (`[a-z0-9]+(?:-[a-z0-9]+)*`).
 - Required index fields: `title`, `url`, `cover` (relative asset path). Optional `author` (shown near the title). Optional `order` / `date` for sorting (else stable by slug).
 - `url` must be `https://open.spotify.com/track/<id>` (query string allowed, e.g. `?si=`). Other hosts or paths fail the build with the entry path in the error.
-- UI: cover at a shared height (width follows the file's aspect ratio), title, optional author, and a host icon from `host-infos` beside the title that opens the Spotify track page (`target=_blank`). Cover is display-only — no in-page player.
-- Whisper `about` id: `songs/<kebab>` → `/pages/songs#<slug>` (label = song title, with cover); missing or illegal targets fail the build. Whisper cards show the about link only.
+- UI: cover at a shared height (width follows the file's aspect ratio), title, optional author, and a host icon from `host-infos` beside the title that opens the Spotify track page (`target=_blank`). Cover is display-only — no in-page player. Cover and host mark use build-injected sizes + `DeferredImage` skeleton / viewport prefetch (authors do not write width/height).
+- Whisper `about` id: `songs/<kebab>` → `/pages/songs#<slug>` (label = song title, with cover thumb); missing or illegal targets fail the build. Whisper cards show the about link only; about thumbs share the same injected sizes + `DeferredImage` behavior.
 
 ### 动漫 Workspace (`TvAnimeCard`)
 
@@ -166,7 +168,7 @@ packages/contents/pages/anime/
 
 - Folder name: lowercase kebab (`[a-z0-9]+(?:-[a-z0-9]+)*`).
 - Required index fields: `title`, `url`, `cover` (relative asset path). Optional `order` / `date` for sorting (else stable by slug).
-- UI: poster cover at a shared height, width following the file's aspect ratio (not cropped, not stretched, not a link), title, and a host icon from `host-infos` beside the title (`target=_blank`). The icon follows the URL host.
+- UI: poster cover at a shared height, width following the file's aspect ratio (not cropped, not stretched, not a link), title, and a host icon from `host-infos` beside the title (`target=_blank`). The icon follows the URL host. Cover and host mark use build-injected sizes + `DeferredImage` skeleton / viewport prefetch (authors do not write width/height).
 
 ### 连续剧 Workspace (`TvSeriesCard`)
 
@@ -182,7 +184,7 @@ packages/contents/pages/tv-series/
 
 - Folder name: lowercase kebab (`[a-z0-9]+(?:-[a-z0-9]+)*`).
 - Required index fields: `title`, `url`, `cover` (relative asset path). Optional `order` / `date` for sorting (else stable by slug).
-- UI: poster cover at a shared height, width following the file's aspect ratio (not cropped, not stretched, not a link), title, and a host icon from `host-infos` beside the title (`target=_blank`). The icon follows the URL host.
+- UI: poster cover at a shared height, width following the file's aspect ratio (not cropped, not stretched, not a link), title, and a host icon from `host-infos` beside the title (`target=_blank`). The icon follows the URL host. Cover and host mark use build-injected sizes + `DeferredImage` skeleton / viewport prefetch (authors do not write width/height).
 
 ### Whispers Workspace (`WhisperCard`)
 
@@ -198,7 +200,7 @@ packages/contents/pages/whispers/
 
 - Shell `index.mdx`: front matter supplies list-page title/description; body has the heading/lede and `<Gallery path="." card={WhisperCard} layout="stack" />`. Shared stub + web real component via alias (`shared-shim`).
 - Front matter on each entry `index.md(x)`: required `date` as `YYYY-MM-DD HH:mm:ss` (no title required). Directory year and folder name must be `YYYYMMDD-hhmmss` and match `date`, or the build fails. Markdown/MDX body is the whisper content; build injects `require(<index>).default` as `body` (omitted when empty).
-- Optional `about` is a YAML list of unique non-empty strings (order is display order). Omit it and the card has no related row; a scalar, an empty list, an empty string, a non-string, or a duplicate fails the build. Each string is an opaque id whose shape is owned by one kind module under `packages/web/src/about/kinds/` (`match`, then `resolve`). Do not add a second universal type/path id. Exactly one kind must claim the string, and the target must exist at build time, or the build fails. The card shows the resolved label as an in-site link; entries without a detail page use a collection-page or list-page anchor. Shapes:
+- Optional `about` is a YAML list of unique non-empty strings (order is display order). Omit it and the card has no related row; a scalar, an empty list, an empty string, a non-string, or a duplicate fails the build. Each string is an opaque id whose shape is owned by one kind module under `packages/web/src/about/kinds/` (`match`, then `resolve`). Do not add a second universal type/path id. Exactly one kind must claim the string, and the target must exist at build time, or the build fails. The card shows the resolved label as an in-site link; entries without a detail page use a collection-page or list-page anchor. When a kind supplies a thumb, build injects intrinsic width/height and the card renders it via `DeferredImage` (authors do not write sizes). Shapes:
   - 动漫: `anime/<kebab>` is one lowercase kebab segment (`kinds/anime.ts`); the link is `/pages/anime#<slug>`.
   - 连续剧: `tv-series/<kebab>` is one lowercase kebab segment (`kinds/tv-series.ts`); the link is `/pages/tv-series#<slug>`.
   - 游戏: `games/<kebab>` is one lowercase kebab segment (`kinds/games.ts`); the link is `/pages/games#<slug>`.
@@ -223,7 +225,7 @@ MDX imports `@moments/shared` stubs. At build time, `packages/web` aliases that 
 - `packages/web/scripts/generate-typography-css.mts` — derives Infima/CSS tokens from site-specs `typography`
 - `packages/web/src/remark/remark-cjk-spacing.ts` — CJK↔Latin/digit/punctuation spacing (skips code); MDX remark plugin for docs/blog/homepage/whispers (shell + entry bodies)
 - `packages/web/src/remark/remark-gallery.ts` — build-time `<Gallery path card layout?>` → Workspace entries inject (`require` for assets and MDX bodies)
-- `packages/web/src/components/` — real UI (e.g. `Gallery`, `ImageCard`, `GameCard`, `SongCard`, `TvAnimeCard`, `TvSeriesCard`, `WhisperCard`, thin `WhispersListPage` route shell)
+- `packages/web/src/components/` — real UI (e.g. `Gallery`, `DeferredImage`, `ImageCard`, `GameCard`, `SongCard`, `TvAnimeCard`, `TvSeriesCard`, `WhisperCard`, thin `WhispersListPage` route shell)
 - `packages/web/src/plugins/` — homepage MDX alias, shared alias, whispers list plugin (shell + per-page data modules / pagination), gallery Workspace loader
 - `packages/web/src/theme/` — Docusaurus theme overrides
 - `packages/web/static/` — static assets (generated icons under `img/`, plus other files)

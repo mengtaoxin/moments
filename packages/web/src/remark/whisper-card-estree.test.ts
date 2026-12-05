@@ -25,6 +25,8 @@ test("remark estree require()s about images and keeps href free of baseUrl", () 
           label: "Your Lie in April",
           href: "/pages/anime#your-lie-in-april",
           imageAbsolutePath: coverPath,
+          imageWidth: 640,
+          imageHeight: 360,
         },
         {
           label: "About",
@@ -67,10 +69,14 @@ test("remark estree require()s about images and keeps href free of baseUrl", () 
   assert.ok(home);
   assert.equal(literal(anime, "label"), "Your Lie in April");
   assert.equal(literal(anime, "href"), "/pages/anime#your-lie-in-april");
+  const image = propertyExpression(anime, "image");
+  assert.equal(image.type, "ObjectExpression");
   assert.equal(
-    requireArgument(propertyExpression(anime, "image")),
+    requireArgument(propertyExpression(image, "src")),
     `${imageLoaderPrefix}${escapePath("../anime/your-lie-in-april/cover.webp")}`,
   );
+  assert.equal(numberLiteral(image, "width"), 640);
+  assert.equal(numberLiteral(image, "height"), 360);
   assert.equal(literal(home, "label"), "About");
   assert.equal(literal(home, "href"), "/pages");
   assert.equal(findProperty(home, "image"), undefined);
@@ -113,6 +119,14 @@ function literal(object: ObjectExpression, name: string): string {
   const value = propertyExpression(object, name);
   if (value.type !== "Literal" || typeof value.value !== "string") {
     assert.fail(`${name} is not a string literal`);
+  }
+  return value.value;
+}
+
+function numberLiteral(object: ObjectExpression, name: string): number {
+  const value = propertyExpression(object, name);
+  if (value.type !== "Literal" || typeof value.value !== "number") {
+    assert.fail(`${name} is not a number literal`);
   }
   return value.value;
 }

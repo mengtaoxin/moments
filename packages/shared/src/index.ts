@@ -9,6 +9,7 @@ export type {
   GameCardProps,
   ImageCardEntry,
   ImageCardProps,
+  SizedImage,
   SongCardEntry,
   SongCardProps,
   TextSecondaryProps,

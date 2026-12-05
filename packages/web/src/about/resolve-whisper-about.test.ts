@@ -86,9 +86,13 @@ test("phase 2 resolves about refs in author order and omits a missing picture", 
       anime.imageAbsolutePath,
       path.join(contentsRoot, "pages/anime/your-lie-in-april/cover.webp"),
     );
+    assert.ok((anime.imageWidth ?? 0) > 0);
+    assert.ok((anime.imageHeight ?? 0) > 0);
     assert.equal(home.label, loadSiteSpecs().title);
     assert.equal(home.href, "/");
     assert.equal(Object.hasOwn(home, "imageAbsolutePath"), false);
+    assert.equal(Object.hasOwn(home, "imageWidth"), false);
+    assert.equal(Object.hasOwn(home, "imageHeight"), false);
   });
 });
 

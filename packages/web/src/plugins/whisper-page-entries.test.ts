@@ -29,6 +29,8 @@ test("page module require()s about images and keeps href free of baseUrl", () =>
           label: "Your Lie in April",
           href: "/pages/anime#your-lie-in-april",
           imageAbsolutePath: coverPath,
+          imageWidth: 640,
+          imageHeight: 360,
         },
         {
           label: "About",
@@ -47,7 +49,12 @@ test("page module require()s about images and keeps href free of baseUrl", () =>
   assert.match(source, new RegExp(`body: require\\("${escapeRegExp(bodyRequire)}"\\)\\.default`));
   assert.match(source, /label: "Your Lie in April"/);
   assert.match(source, /href: "\/pages\/anime#your-lie-in-april"/);
-  assert.match(source, new RegExp(`image: require\\("${escapeRegExp(imageRequire)}"\\)\\.default`));
+  assert.match(
+    source,
+    new RegExp(
+      `image: \\{\\s*src: require\\("${escapeRegExp(imageRequire)}"\\)\\.default,\\s*width: 640,\\s*height: 360,\\s*\\}`,
+    ),
+  );
   assert.equal(source.includes("baseUrl"), false);
   assert.doesNotMatch(source, /href: "\/moments\//);
 

@@ -210,7 +210,11 @@ async function imageCardEntriesToEstree(
             const requireString = `${imageLoaderPrefix}${escapePath(relativeImagePath)}`;
             return {
               type: "ObjectExpression",
-              properties: [property("src", assetRequireExpression(requireString))],
+              properties: [
+                property("src", assetRequireExpression(requireString)),
+                property("width", valueToEstree(image.width) as Expression),
+                property("height", valueToEstree(image.height) as Expression),
+              ],
             };
           }),
         }),
@@ -248,13 +252,20 @@ async function coverLinkEntriesToEstree(
   return {
     type: "ArrayExpression",
     elements: entries.map((entry) => {
-      const relativeCoverPath = toRequireRelativePath(mdxDir, workspacePath, entry.cover);
+      const relativeCoverPath = toRequireRelativePath(mdxDir, workspacePath, entry.cover.src);
       const requireString = `${imageLoaderPrefix}${escapePath(relativeCoverPath)}`;
       const properties = [
         property("title", valueToEstree(entry.title) as Expression),
         property("url", valueToEstree(entry.url) as Expression),
         property("slug", valueToEstree(entry.slug) as Expression),
-        property("cover", assetRequireExpression(requireString)),
+        property("cover", {
+          type: "ObjectExpression",
+          properties: [
+            property("src", assetRequireExpression(requireString)),
+            property("width", valueToEstree(entry.cover.width) as Expression),
+            property("height", valueToEstree(entry.cover.height) as Expression),
+          ],
+        }),
       ];
       if ("author" in entry && entry.author !== undefined) {
         properties.push(property("author", valueToEstree(entry.author) as Expression));
@@ -267,10 +278,17 @@ async function coverLinkEntriesToEstree(
           path.basename(mark.iconPath),
         );
         properties.push(
-          property(
-            "hostIcon",
-            assetRequireExpression(`${imageLoaderPrefix}${escapePath(relativeIconPath)}`),
-          ),
+          property("hostIcon", {
+            type: "ObjectExpression",
+            properties: [
+              property(
+                "src",
+                assetRequireExpression(`${imageLoaderPrefix}${escapePath(relativeIconPath)}`),
+              ),
+              property("width", valueToEstree(mark.width) as Expression),
+              property("height", valueToEstree(mark.height) as Expression),
+            ],
+          }),
           property("linkLabel", valueToEstree(mark.label) as Expression),
         );
       }

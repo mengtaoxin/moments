@@ -10,7 +10,7 @@ function coverImage(card: Locator) {
   return card.locator("xpath=.//img[not(ancestor::a)]");
 }
 
-/** Thumbnail box follows the file's own ratio: no fixed frame, no crop. */
+/** Thumbnail box follows the file's own ratio: DeferredImage frame + no crop. */
 async function coverBox(image: Locator) {
   await image.scrollIntoViewIfNeeded();
   await expect
@@ -38,7 +38,13 @@ function expectIntrinsicCover(box: Awaited<ReturnType<typeof coverBox>>) {
   const natural = box.naturalWidth / box.naturalHeight;
   const rendered = box.renderedWidth / box.renderedHeight;
   expect(Math.abs(rendered - natural)).toBeLessThan(0.02);
-  expect(box.frameAspectRatio).toBe("auto");
+  // Build-injected width/height set aspect-ratio on the DeferredImage frame.
+  const parts = box.frameAspectRatio.split("/").map((part) => Number(part.trim()));
+  expect(parts).toHaveLength(2);
+  const [frameWidth, frameHeight] = parts;
+  expect(frameWidth).toBeGreaterThan(0);
+  expect(frameHeight).toBeGreaterThan(0);
+  expect(Math.abs(frameWidth! / frameHeight! - natural)).toBeLessThan(0.02);
 }
 
 test.describe("site smoke", () => {
@@ -228,6 +234,34 @@ test.describe("site smoke", () => {
     expect(src).toBeTruthy();
     const cover = await page.request.get(new URL(src ?? "", page.url()).href);
     expect(cover.ok()).toBe(true);
+  });
+
+  test("tv series cover frames reserve space before the image decodes", async ({ page }) => {
+    await page.route("**/*.{png,jpg,jpeg,webp,gif,avif}", () => {
+      // Leave the request hanging so we measure the skeleton frame pre-decode.
+    });
+
+    await page.goto("/pages/tv-series/", { waitUntil: "domcontentloaded" });
+    const image = coverImage(coverLinkCard(page, "Friends"));
+    await expect(image).toBeAttached();
+
+    const frame = await image.evaluate((node) => {
+      const root = node.parentElement;
+      const rect = root?.getBoundingClientRect();
+      return {
+        width: rect?.width ?? 0,
+        height: rect?.height ?? 0,
+        aspectRatio: root ? getComputedStyle(root).aspectRatio : "",
+        naturalWidth: (node as HTMLImageElement).naturalWidth,
+      };
+    });
+
+    expect(frame.naturalWidth).toBe(0);
+    expect(frame.height).toBeGreaterThan(100);
+    expect(frame.width).toBeGreaterThan(100);
+    const parts = frame.aspectRatio.split("/").map((part) => Number(part.trim()));
+    expect(parts).toHaveLength(2);
+    expect(Math.abs(frame.width / frame.height - parts[0]! / parts[1]!)).toBeLessThan(0.02);
   });
 
   test("sample whisper links to the anime it is about", async ({ page }) => {

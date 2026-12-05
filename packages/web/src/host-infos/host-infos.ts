@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { load as loadYaml } from "js-yaml";
+import { readRasterImageSize } from "../images/raster-size.ts";
 
 /** `packages/contents/host-infos` — hostname marks for cover-card links. */
 export const hostInfosDirectory = path.resolve(
@@ -27,6 +28,10 @@ export type HostInfo = {
   host: string;
   /** Absolute path of the icon file. */
   iconPath: string;
+  /** Intrinsic pixel width of the icon (from the file). */
+  width: number;
+  /** Intrinsic pixel height of the icon (from the file). */
+  height: number;
 };
 
 export type HostLinkMark = HostInfo & {
@@ -151,10 +156,16 @@ export async function loadHostInfos(directory: string): Promise<HostInfo[]> {
   }
 
   return Promise.all(
-    pending.map(async (entry) => ({
-      host: entry.host,
-      iconPath: await resolveIcon(directory, entry.icon, entry.index),
-    })),
+    pending.map(async (entry) => {
+      const iconPath = await resolveIcon(directory, entry.icon, entry.index);
+      const { width, height } = await readRasterImageSize(iconPath);
+      return {
+        host: entry.host,
+        iconPath,
+        width,
+        height,
+      };
+    }),
   );
 }
 
@@ -183,6 +194,8 @@ export function matchHostInfo(url: string, infos: readonly HostInfo[]): HostLink
   return {
     host: best.host,
     iconPath: best.iconPath,
+    width: best.width,
+    height: best.height,
     label: `Open in ${best.host}`,
   };
 }

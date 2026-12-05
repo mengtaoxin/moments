@@ -59,6 +59,14 @@ function requireRelativePath(fromDir: string, absolutePath: string): string {
   return relativePath;
 }
 
+function numberLiteral(value: number): Expression {
+  return {
+    type: "Literal",
+    value,
+    raw: String(value),
+  };
+}
+
 function aboutLinksToEstree(
   links: readonly AboutResolvedLink[],
   mdxDir: string,
@@ -72,9 +80,23 @@ function aboutLinksToEstree(
         property("href", stringLiteral(link.href)),
       ];
       if (link.imageAbsolutePath !== undefined) {
+        if (link.imageWidth === undefined || link.imageHeight === undefined) {
+          throw new Error(
+            `About link "${link.label}" has imageAbsolutePath but missing imageWidth/imageHeight.`,
+          );
+        }
         const relativeImagePath = requireRelativePath(mdxDir, link.imageAbsolutePath);
         const requireString = `${imageLoaderPrefix}${escapePath(relativeImagePath)}`;
-        properties.push(property("image", assetRequireExpression(requireString)));
+        properties.push(
+          property("image", {
+            type: "ObjectExpression",
+            properties: [
+              property("src", assetRequireExpression(requireString)),
+              property("width", numberLiteral(link.imageWidth)),
+              property("height", numberLiteral(link.imageHeight)),
+            ],
+          }),
+        );
       }
       return {
         type: "ObjectExpression",

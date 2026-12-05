@@ -3,6 +3,7 @@ import { clsx } from "clsx";
 import useBrokenLinks from "@docusaurus/useBrokenLinks";
 import MDXContent from "@theme/MDXContent";
 import type { ImageCardEntry, ImageCardProps } from "@moments/shared/types";
+import { DeferredImage } from "../DeferredImage";
 import { formatImageCardDate } from "./image-card-date.ts";
 import styles from "./styles.module.css";
 
@@ -104,12 +105,12 @@ export function ImageCard({ entry }: ImageCardProps): ReactNode {
                 aria-label={`View larger image: ${alt}`}
               >
                 <div className={styles.frame}>
-                  <img
+                  <DeferredImage
                     className={styles.image}
                     src={image.src}
                     alt={alt}
-                    loading="lazy"
-                    decoding="async"
+                    width={image.width}
+                    height={image.height}
                   />
                 </div>
                 {imageCount > 1 ? (
@@ -173,10 +174,13 @@ export function ImageCard({ entry }: ImageCardProps): ReactNode {
           ) : null}
 
           <figure className={styles.lightboxFigure} onClick={(event) => event.stopPropagation()}>
-            <img
+            <DeferredImage
               className={styles.lightboxImage}
               src={active.src}
               alt={imageAlt(title, activeIndex, imageCount)}
+              width={active.width}
+              height={active.height}
+              eager
             />
           </figure>
         </div>

@@ -4,6 +4,7 @@ import Link from "@docusaurus/Link";
 import useBrokenLinks from "@docusaurus/useBrokenLinks";
 import MDXContent from "@theme/MDXContent";
 import type { AboutLink, WhisperCardEntry, WhisperCardProps } from "@moments/shared/types";
+import { DeferredImage } from "../DeferredImage";
 import {
   parseWhisperDate,
   whisperDateTimeValue,
@@ -75,7 +76,13 @@ function AboutLinks({ about }: { about: readonly AboutLink[] }): ReactNode {
       {about.map((link) => (
         <Link key={link.href} className={styles.aboutLink} to={link.href}>
           {link.image !== undefined ? (
-            <img className={styles.aboutImage} src={link.image} alt="" />
+            <DeferredImage
+              className={styles.aboutImage}
+              src={link.image.src}
+              alt=""
+              width={link.image.width}
+              height={link.image.height}
+            />
           ) : null}
           {link.label}
         </Link>

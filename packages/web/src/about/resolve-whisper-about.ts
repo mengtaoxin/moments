@@ -1,5 +1,6 @@
 import path from "node:path";
 import type { ParseFrontMatter } from "@docusaurus/types";
+import { readRasterImageSize } from "../images/raster-size.ts";
 import type {
   GalleryMdxBodySource,
   WhisperCardWorkspaceEntry,
@@ -81,10 +82,23 @@ function resolveContext(
   return ctx;
 }
 
+async function withImageSize(link: AboutResolvedLink): Promise<AboutResolvedLink> {
+  if (link.imageAbsolutePath === undefined) {
+    return link;
+  }
+  const { width, height } = await readRasterImageSize(link.imageAbsolutePath);
+  return {
+    ...link,
+    imageWidth: width,
+    imageHeight: height,
+  };
+}
+
 /**
  * Resolve each entry's `aboutRefs` after the workspace has loaded.
  * The target list is built first, so resolving one entry does not read another
  * entry's `about` or load the workspace again.
+ * When a target has an image, intrinsic width/height are attached here.
  */
 export async function resolveWhisperCardAbout(
   entries: readonly WhisperCardWorkspaceEntry[],
@@ -98,7 +112,8 @@ export async function resolveWhisperCardAbout(
         return resolved;
       }
       const ctx = resolveContext(entry, whispers, options);
-      resolved.about = await Promise.all(entry.aboutRefs.map((ref) => resolveAboutRef(ref, ctx)));
+      const links = await Promise.all(entry.aboutRefs.map((ref) => resolveAboutRef(ref, ctx)));
+      resolved.about = await Promise.all(links.map(withImageSize));
       return resolved;
     }),
   );

@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { test as registerTest } from "node:test";
 import { fileURLToPath } from "node:url";
+import sharp from "sharp";
 import { hostInfosDirectory, loadHostInfos, matchHostInfo } from "./host-infos.ts";
 
 /** `node:test` returns a promise; registration is synchronous, so the caller ignores it. */
@@ -26,6 +27,19 @@ async function writeCatalog(
   await fs.mkdir(directory, { recursive: true });
   await fs.writeFile(path.join(directory, "index.yml"), yaml, "utf8");
   await Promise.all(icons.map((name) => fs.writeFile(path.join(directory, name), PNG_1X1)));
+}
+
+async function writeRasterPng(filePath: string, width: number, height: number): Promise<void> {
+  await sharp({
+    create: {
+      width,
+      height,
+      channels: 3,
+      background: { r: 10, g: 20, b: 30 },
+    },
+  })
+    .png()
+    .toFile(filePath);
 }
 
 test("default directory is packages/contents/host-infos", () => {
@@ -145,4 +159,56 @@ test("site catalog maps IMDb, Steam, Nintendo, and Spotify", async () => {
   assert.equal(path.basename(spotifyTrack?.iconPath ?? ""), "spotify.png");
 
   assert.equal(hostInfosDirectory, path.join(repoRoot, "packages/contents/host-infos"));
+  for (const info of infos) {
+    assert.ok(info.width > 0, `${info.host} width`);
+    assert.ok(info.height > 0, `${info.host} height`);
+  }
+});
+
+test("catalog injects intrinsic width and height for each icon", async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "host-infos-size-"));
+  try {
+    await fs.mkdir(directory, { recursive: true });
+    await fs.writeFile(
+      path.join(directory, "index.yml"),
+      "- host: example.com\n  icon: ./mark.png\n",
+      "utf8",
+    );
+    await writeRasterPng(path.join(directory, "mark.png"), 24, 18);
+
+    const infos = await loadHostInfos(directory);
+
+    assert.equal(infos.length, 1);
+    assert.equal(infos[0]?.host, "example.com");
+    assert.equal(path.basename(infos[0]?.iconPath ?? ""), "mark.png");
+    assert.equal(infos[0]?.width, 24);
+    assert.equal(infos[0]?.height, 18);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("catalog fails with the icon path when size cannot be read", async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "host-infos-bad-"));
+  try {
+    await fs.mkdir(directory, { recursive: true });
+    await fs.writeFile(
+      path.join(directory, "index.yml"),
+      "- host: example.com\n  icon: ./mark.png\n",
+      "utf8",
+    );
+    await fs.writeFile(path.join(directory, "mark.png"), "not-a-png", "utf8");
+
+    await assert.rejects(
+      () => loadHostInfos(directory),
+      (error: unknown) => {
+        assert.ok(error instanceof Error);
+        assert.match(error.message, /Unable to read raster image size/);
+        assert.match(error.message, /mark\.png/);
+        return true;
+      },
+    );
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
 });

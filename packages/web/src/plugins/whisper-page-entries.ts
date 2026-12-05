@@ -5,6 +5,8 @@ export type WhisperPageAboutSource = {
   label: string;
   href: string;
   imageAbsolutePath?: string;
+  imageWidth?: number;
+  imageHeight?: number;
 };
 
 /** Build-time whisper row passed to the list-page data module. */
@@ -19,8 +21,15 @@ function aboutPropertySource(links: readonly WhisperPageAboutSource[], siteDir: 
   const objects = links.map((link) => {
     const fields = [`label: ${JSON.stringify(link.label)}`, `href: ${JSON.stringify(link.href)}`];
     if (link.imageAbsolutePath !== undefined) {
+      if (link.imageWidth === undefined || link.imageHeight === undefined) {
+        throw new Error(
+          `About link "${link.label}" has imageAbsolutePath but missing imageWidth/imageHeight.`,
+        );
+      }
       const requirePath = escapePath(aliasedSitePath(link.imageAbsolutePath, siteDir));
-      fields.push(`image: require("${requirePath}").default`);
+      fields.push(
+        `image: {\n        src: require("${requirePath}").default,\n        width: ${link.imageWidth},\n        height: ${link.imageHeight},\n      }`,
+      );
     }
     return `{\n      ${fields.join(",\n      ")},\n    }`;
   });

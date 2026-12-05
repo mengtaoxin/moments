@@ -3,10 +3,18 @@ import type { ComponentType } from "react";
 /** Gallery list layout chosen by the page. Default at runtime: `stack`. */
 export type GalleryLayout = "stack" | "flex";
 
-/** One image in an ImageCard entry. Authors do not supply alt/caption. */
-export type GalleryEntryImage = {
+/**
+ * Packaged image URL plus intrinsic pixel size (injected at build time).
+ * Authors do not supply width/height in front matter.
+ */
+export type SizedImage = {
   src: string;
+  width: number;
+  height: number;
 };
+
+/** One image in an ImageCard entry. Authors do not supply alt/caption. */
+export type GalleryEntryImage = SizedImage;
 
 /**
  * One ImageCard under a Workspace folder.
@@ -33,16 +41,16 @@ export type ImageCardEntry = {
 export type GameCardEntry = {
   title: string;
   url: string;
-  /** Resolved/packaged cover image URL (relative path before build inject). */
-  cover: string;
+  /** Resolved/packaged cover (relative path + size before build inject). */
+  cover: SizedImage;
   /** Entry folder name. Section id on the games page. */
   slug: string;
   /** Optional explicit sort key (ascending when present). */
   order?: number;
   /** Optional date used for sorting when `order` is absent. */
   date?: string;
-  /** Packaged host-mark URL from host-infos. Injected when `url` matches a host. */
-  hostIcon?: string;
+  /** Packaged host mark from host-infos. Injected when `url` matches a host. */
+  hostIcon?: SizedImage;
   /** Accessible name for that mark. Injected with `hostIcon`. */
   linkLabel?: string;
 };
@@ -54,16 +62,16 @@ export type GameCardEntry = {
 export type TvAnimeCardEntry = {
   title: string;
   url: string;
-  /** Resolved/packaged cover image URL (relative path before build inject). */
-  cover: string;
+  /** Resolved/packaged cover (relative path + size before build inject). */
+  cover: SizedImage;
   /** Entry folder name. Section id on the anime page. */
   slug: string;
   /** Optional explicit sort key (ascending when present). */
   order?: number;
   /** Optional date used for sorting when `order` is absent. */
   date?: string;
-  /** Packaged host-mark URL from host-infos. Injected when `url` matches a host. */
-  hostIcon?: string;
+  /** Packaged host mark from host-infos. Injected when `url` matches a host. */
+  hostIcon?: SizedImage;
   /** Accessible name for that mark. Injected with `hostIcon`. */
   linkLabel?: string;
 };
@@ -75,16 +83,16 @@ export type TvAnimeCardEntry = {
 export type TvSeriesCardEntry = {
   title: string;
   url: string;
-  /** Resolved/packaged cover image URL (relative path before build inject). */
-  cover: string;
+  /** Resolved/packaged cover (relative path + size before build inject). */
+  cover: SizedImage;
   /** Entry folder name. Section id on the tv-series page. */
   slug: string;
   /** Optional explicit sort key (ascending when present). */
   order?: number;
   /** Optional date used for sorting when `order` is absent. */
   date?: string;
-  /** Packaged host-mark URL from host-infos. Injected when `url` matches a host. */
-  hostIcon?: string;
+  /** Packaged host mark from host-infos. Injected when `url` matches a host. */
+  hostIcon?: SizedImage;
   /** Accessible name for that mark. Injected with `hostIcon`. */
   linkLabel?: string;
 };
@@ -97,8 +105,8 @@ export type TvSeriesCardEntry = {
 export type SongCardEntry = {
   title: string;
   url: string;
-  /** Resolved/packaged cover image URL (relative path before build inject). */
-  cover: string;
+  /** Resolved/packaged cover (relative path + size before build inject). */
+  cover: SizedImage;
   /** Entry folder name. Section id on the songs page. */
   slug: string;
   /** Optional artist / performer shown near the title. */
@@ -107,8 +115,8 @@ export type SongCardEntry = {
   order?: number;
   /** Optional date used for sorting when `order` is absent. */
   date?: string;
-  /** Packaged host-mark URL from host-infos. Injected when `url` matches a host. */
-  hostIcon?: string;
+  /** Packaged host mark from host-infos. Injected when `url` matches a host. */
+  hostIcon?: SizedImage;
   /** Accessible name for that mark. Injected with `hostIcon`. */
   linkLabel?: string;
 };
@@ -121,8 +129,8 @@ export type AboutLink = {
   label: string;
   /** Site path starting with `/`, optional hash, no `baseUrl`. */
   href: string;
-  /** Webpack-processed image URL. Omitted when the target has no image. */
-  image?: string;
+  /** Webpack-processed image with intrinsic size. Omitted when the target has no image. */
+  image?: SizedImage;
 };
 
 /**

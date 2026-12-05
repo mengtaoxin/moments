@@ -36,10 +36,10 @@
 
 .cover {
   display: block;
+  /* Definite height + DeferredImage aspect-ratio reserves the frame before load. */
   width: auto;
-  height: auto;
+  height: var(--cover-link-cover-height);
   max-width: 100%;
-  max-height: var(--cover-link-cover-height);
 }
 
 .body {

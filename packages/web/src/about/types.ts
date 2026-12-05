@@ -2,8 +2,8 @@ import type { ParseFrontMatter } from "@docusaurus/types";
 
 /**
  * Build-time about link. `imageAbsolutePath` is an absolute file path for a
- * later `require()`. The page-data shape (`image` as a webpack URL) is
- * `AboutLink` in `@moments/shared`.
+ * later `require()`. Intrinsic size is read at resolve time. The page-data
+ * shape (`image` as `{ src; width; height }`) is `AboutLink` in `@moments/shared`.
  */
 export interface AboutResolvedLink {
   label: string;
@@ -11,6 +11,10 @@ export interface AboutResolvedLink {
   href: string;
   /** Absolute filesystem path. Omit when the target has no image. */
   imageAbsolutePath?: string;
+  /** Present when `imageAbsolutePath` is set. */
+  imageWidth?: number;
+  /** Present when `imageAbsolutePath` is set. */
+  imageHeight?: number;
 }
 
 /**

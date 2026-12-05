@@ -140,10 +140,10 @@
 
 .image {
   display: block;
+  /* Definite height + DeferredImage aspect-ratio reserves the frame before load. */
   width: auto;
-  height: auto;
+  height: var(--image-card-thumb-height);
   max-width: 100%;
-  max-height: var(--image-card-thumb-height);
   transition:
     transform var(--image-card-image-duration) var(--image-card-ease),
     filter var(--image-card-image-duration) var(--image-card-ease);
@@ -264,12 +264,17 @@
 }
 
 .lightboxImage {
+  --lightbox-image-max-height: calc(100vh - var(--lightbox-image-inset));
+
   display: block;
-  max-width: 100%;
-  max-height: calc(100vh - var(--lightbox-image-inset));
-  width: auto;
+  /* Size from intrinsic ratio before decode; clamp to the viewport. */
+  width: min(
+    100%,
+    calc(var(--deferred-image-w) * 1px),
+    calc(var(--lightbox-image-max-height) * var(--deferred-image-w) / var(--deferred-image-h))
+  );
   height: auto;
-  object-fit: contain;
+  max-height: var(--lightbox-image-max-height);
   border-radius: var(--image-card-radius);
   box-shadow: var(--lightbox-shadow);
 }

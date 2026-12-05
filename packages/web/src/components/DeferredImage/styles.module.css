@@ -1,0 +1,62 @@
+.root {
+  --deferred-image-frame-tint: color-mix(in srgb, var(--ifm-color-emphasis-200) 55%, transparent);
+  --deferred-image-shimmer-hi: color-mix(in srgb, var(--ifm-color-emphasis-100) 70%, transparent);
+  --deferred-image-shimmer-duration: 1.4s;
+
+  position: relative;
+  display: block;
+  overflow: hidden;
+  box-sizing: border-box;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  background: var(--deferred-image-frame-tint);
+}
+
+.shimmer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    110deg,
+    transparent 25%,
+    var(--deferred-image-shimmer-hi) 45%,
+    transparent 65%
+  );
+  background-size: 200% 100%;
+  animation: deferredImageShimmer var(--deferred-image-shimmer-duration) ease-in-out infinite;
+}
+
+@keyframes deferredImageShimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+.image {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.imageVisible {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer {
+    animation: none;
+  }
+
+  .image {
+    transition: none;
+  }
+}

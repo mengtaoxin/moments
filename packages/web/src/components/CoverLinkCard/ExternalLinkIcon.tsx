@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import type { SizedImage } from "@moments/shared/types";
+import { DeferredImage } from "../DeferredImage";
 import styles from "./styles.module.css";
 
 function ExternalMark(): ReactNode {
@@ -17,9 +19,17 @@ function ExternalMark(): ReactNode {
 }
 
 /** Host mark from host-infos, or a plain arrow when the URL host is not listed. */
-export function ExternalLinkIcon({ icon }: { icon?: string }): ReactNode {
+export function ExternalLinkIcon({ icon }: { icon?: SizedImage }): ReactNode {
   if (icon) {
-    return <img className={styles.host} src={icon} alt="" />;
+    return (
+      <DeferredImage
+        className={styles.host}
+        src={icon.src}
+        alt=""
+        width={icon.width}
+        height={icon.height}
+      />
+    );
   }
   return <ExternalMark />;
 }
