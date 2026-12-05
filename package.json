@@ -28,7 +28,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
-    "@smtsh/evolving": "^0.16.2",
+    "@smtsh/evolving": "^0.17.0",
     "@smtsh/oxc-config": "^0.12.2",
     "oxfmt": "^0.81.0",
     "oxlint": "^1.96.0"
