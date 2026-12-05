@@ -229,7 +229,7 @@ test("content whispers load the sample about refs without resolving them", async
 
   assert.ok(sample);
   assert.equal(sample.indexRelativePath, "2026/20261204-053503/index.md");
-  assert.deepEqual(sample.aboutRefs, ["anime/your-lie-in-april"]);
+  assert.deepEqual(sample.aboutRefs, ["anime/your-lie-in-april", "songs/again"]);
   assert.equal(Object.hasOwn(sample, "about"), false);
 
   assert.ok(older);

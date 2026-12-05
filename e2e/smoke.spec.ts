@@ -144,6 +144,7 @@ test.describe("site smoke", () => {
 
     const card = coverLinkCard(page, "Raging Loop");
     const link = card.getByRole("link", { name: "Open in steampowered.com" });
+    await link.scrollIntoViewIfNeeded();
     await expect(link).toBeVisible();
     await expect(link).toHaveAttribute(
       "href",
@@ -304,8 +305,8 @@ test.describe("site smoke", () => {
 
   test("image gallery loads", async ({ page }) => {
     await page.goto("/pages/image-gallery/");
-    await expect(page).toHaveTitle(/Gallery/);
-    await expect(page.getByRole("heading", { name: "Gallery", exact: true })).toBeVisible();
+    await expect(page).toHaveTitle(/Images/);
+    await expect(page.getByRole("heading", { name: "Images", exact: true })).toBeVisible();
     await expect(page.getByText("Look quietly. Click any image to enlarge.")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Portrait · Dusk" })).toBeVisible();
     await expect(page.getByText("A portrait of a girl in golden dusk light.")).toBeVisible();
@@ -317,7 +318,7 @@ test.describe("site smoke", () => {
     ).toBeVisible();
     await expect(page.getByText("November 26, 2026").first()).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Gallery", exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: "Images", exact: true }).first()).toBeVisible();
 
     const enlarge = page.getByRole("button", { name: "View larger image: Portrait · Dusk" });
     await enlarge.click();
