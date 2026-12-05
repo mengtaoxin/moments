@@ -1,7 +1,12 @@
 import path from "node:path";
 import { escapePath, getFileLoaderUtils, posixPath } from "@docusaurus/utils";
 import type { ParseFrontMatter } from "@docusaurus/types";
-import type { GameCardEntry, TvAnimeCardEntry, TvSeriesCardEntry } from "@moments/shared";
+import type {
+  GameCardEntry,
+  SongCardEntry,
+  TvAnimeCardEntry,
+  TvSeriesCardEntry,
+} from "@moments/shared";
 import type { Root } from "mdast";
 import type { Expression, Program } from "estree";
 import type {
@@ -37,11 +42,12 @@ const KNOWN_CARD_KINDS = new Set<GalleryCardKind>([
   "GameCard",
   "TvAnimeCard",
   "TvSeriesCard",
+  "SongCard",
   "WhisperCard",
 ]);
 
 const CARD_REFERENCE_HINT =
-  "card={ImageCard}, card={GameCard}, card={TvAnimeCard}, card={TvSeriesCard}, or card={WhisperCard}";
+  "card={ImageCard}, card={GameCard}, card={TvAnimeCard}, card={TvSeriesCard}, card={SongCard}, or card={WhisperCard}";
 
 const parseFrontMatter: ParseFrontMatter = async (params) => params.defaultParseFrontMatter(params);
 
@@ -227,8 +233,10 @@ async function imageCardEntriesToEstree(
   };
 }
 
+type CoverOrSongEntry = GameCardEntry | TvAnimeCardEntry | TvSeriesCardEntry | SongCardEntry;
+
 async function coverLinkEntriesToEstree(
-  entries: readonly (GameCardEntry | TvAnimeCardEntry | TvSeriesCardEntry)[],
+  entries: readonly CoverOrSongEntry[],
   mdxFilePath: string,
   workspacePath: string,
   imageLoaderPrefix: string,
@@ -248,6 +256,9 @@ async function coverLinkEntriesToEstree(
         property("slug", valueToEstree(entry.slug) as Expression),
         property("cover", assetRequireExpression(requireString)),
       ];
+      if ("author" in entry && entry.author !== undefined) {
+        properties.push(property("author", valueToEstree(entry.author) as Expression));
+      }
       const mark = matchHostInfo(entry.url, hostInfos);
       if (mark) {
         const relativeIconPath = toRequireRelativePath(
@@ -293,9 +304,14 @@ async function entriesToEstree(
       imageLoaderPrefix,
     );
   }
-  if (cardKind === "GameCard" || cardKind === "TvAnimeCard" || cardKind === "TvSeriesCard") {
+  if (
+    cardKind === "GameCard" ||
+    cardKind === "TvAnimeCard" ||
+    cardKind === "TvSeriesCard" ||
+    cardKind === "SongCard"
+  ) {
     return coverLinkEntriesToEstree(
-      entries as (GameCardEntry | TvAnimeCardEntry | TvSeriesCardEntry)[],
+      entries as CoverOrSongEntry[],
       mdxFilePath,
       workspacePath,
       imageLoaderPrefix,
@@ -351,7 +367,10 @@ async function injectEntriesAttribute(
   imageLoaderPrefix: string,
 ): Promise<void> {
   const hostInfos =
-    cardKind === "GameCard" || cardKind === "TvAnimeCard" || cardKind === "TvSeriesCard"
+    cardKind === "GameCard" ||
+    cardKind === "TvAnimeCard" ||
+    cardKind === "TvSeriesCard" ||
+    cardKind === "SongCard"
       ? await loadHostInfos(hostInfosDirectory)
       : [];
   const entriesExpression = await entriesToEstree(

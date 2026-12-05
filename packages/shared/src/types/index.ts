@@ -9,6 +9,8 @@ export type {
   GameCardProps,
   ImageCardEntry,
   ImageCardProps,
+  SongCardEntry,
+  SongCardProps,
   TvAnimeCardEntry,
   TvAnimeCardProps,
   TvSeriesCardEntry,

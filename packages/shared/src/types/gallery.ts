@@ -90,6 +90,30 @@ export type TvSeriesCardEntry = {
 };
 
 /**
+ * One SongCard under a Workspace slug folder.
+ * Built from `{slug}/index.*` + referenced assets (e.g. cover).
+ * `url` must be a Spotify track open URL (`https://open.spotify.com/track/<id>`).
+ */
+export type SongCardEntry = {
+  title: string;
+  url: string;
+  /** Resolved/packaged cover image URL (relative path before build inject). */
+  cover: string;
+  /** Entry folder name. Section id on the songs page. */
+  slug: string;
+  /** Optional artist / performer shown near the title. */
+  author?: string;
+  /** Optional explicit sort key (ascending when present). */
+  order?: number;
+  /** Optional date used for sorting when `order` is absent. */
+  date?: string;
+  /** Packaged host-mark URL from host-infos. Injected when `url` matches a host. */
+  hostIcon?: string;
+  /** Accessible name for that mark. Injected with `hostIcon`. */
+  linkLabel?: string;
+};
+
+/**
  * One resolved whisper `about` target, shown on the card.
  * Authors write opaque ref strings; kind modules in the web package produce this.
  */
@@ -139,6 +163,10 @@ export type TvSeriesCardProps = {
   entry: TvSeriesCardEntry;
 };
 
+export type SongCardProps = {
+  entry: SongCardEntry;
+};
+
 export type WhisperCardProps = {
   entry: WhisperCardEntry;
 };
@@ -149,6 +177,7 @@ export type GalleryEntry =
   | GameCardEntry
   | TvAnimeCardEntry
   | TvSeriesCardEntry
+  | SongCardEntry
   | WhisperCardEntry;
 
 export type GalleryCardComponent =
@@ -156,6 +185,7 @@ export type GalleryCardComponent =
   | ComponentType<GameCardProps>
   | ComponentType<TvAnimeCardProps>
   | ComponentType<TvSeriesCardProps>
+  | ComponentType<SongCardProps>
   | ComponentType<WhisperCardProps>;
 
 /**

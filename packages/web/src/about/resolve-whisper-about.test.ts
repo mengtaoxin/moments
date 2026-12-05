@@ -233,7 +233,15 @@ test("resolver source does not load the whisper workspace or branch on kind ids"
     "utf8",
   );
   assert.equal(source.includes("loadWhisperCardWorkspace"), false);
-  for (const kindName of ["anime", "tv-series", "image-gallery", "games", "blog", "whispers/"]) {
+  for (const kindName of [
+    "anime",
+    "tv-series",
+    "image-gallery",
+    "games",
+    "songs",
+    "blog",
+    "whispers/",
+  ]) {
     assert.equal(source.includes(kindName), false, kindName);
   }
 });
@@ -246,7 +254,15 @@ test("WhisperCard renders about links and does not branch on kind ids", async ()
   assert.match(source, /aria-label="About"/);
   assert.match(source, /@docusaurus\/Link/);
   assert.match(source, /alt=""/);
-  for (const kindName of ["anime", "tv-series", "image-gallery", "games", "blog", "whispers/"]) {
+  for (const kindName of [
+    "anime",
+    "tv-series",
+    "image-gallery",
+    "games",
+    "songs",
+    "blog",
+    "whispers/",
+  ]) {
     assert.equal(source.includes(kindName), false, kindName);
   }
 });

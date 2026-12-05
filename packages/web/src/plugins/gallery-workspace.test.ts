@@ -8,6 +8,8 @@ import type { ParseFrontMatter } from "@docusaurus/types";
 import {
   loadGameCardWorkspace,
   loadImageCardWorkspace,
+  loadSongCardEntry,
+  loadSongCardWorkspace,
   loadTvAnimeCardWorkspace,
   loadTvSeriesCardWorkspace,
 } from "./gallery-workspace.ts";
@@ -30,12 +32,12 @@ async function writeEntry(
   workspace: string,
   folderName: string,
   yaml: string,
-  cover: Buffer | undefined = PNG_1X1,
+  cover: Buffer | false = PNG_1X1,
 ): Promise<void> {
   const entryDir = path.join(workspace, folderName);
   await fs.mkdir(entryDir, { recursive: true });
   await fs.writeFile(path.join(entryDir, "index.yml"), yaml, "utf8");
-  if (cover !== undefined) {
+  if (cover !== false) {
     await fs.writeFile(path.join(entryDir, "cover.png"), cover);
   }
 }
@@ -229,4 +231,144 @@ test("anime content workspace loads Your Lie in April", async () => {
   assert.ok(entry);
   assert.equal(entry.url, "https://www.imdb.com/title/tt3895150/");
   assert.equal(entry.cover, "your-lie-in-april/cover.webp");
+});
+
+const SPOTIFY_TRACK = "https://open.spotify.com/track/2ZDodeVIhFnNg6uXkrLfnj";
+const SPOTIFY_TRACK_WITH_SI = `${SPOTIFY_TRACK}?si=3474c1f579064444`;
+
+test("song workspace loads slug entries with optional author sorted by order", async () => {
+  const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "songs-"));
+  try {
+    await writeEntry(
+      workspace,
+      "later",
+      `title: Later\nurl: ${SPOTIFY_TRACK}\ncover: ./cover.png\norder: 2\n`,
+    );
+    await writeEntry(
+      workspace,
+      "sooner",
+      `title: Sooner\nauthor: Someone\nurl: ${SPOTIFY_TRACK_WITH_SI}\ncover: ./cover.png\norder: 1\n`,
+    );
+
+    const entries = await loadSongCardWorkspace(workspace, parseFrontMatter);
+
+    assert.deepEqual(
+      entries.map((entry) => ({
+        title: entry.title,
+        author: entry.author,
+        url: entry.url,
+        cover: entry.cover,
+        slug: entry.slug,
+        order: entry.order,
+      })),
+      [
+        {
+          title: "Sooner",
+          author: "Someone",
+          url: SPOTIFY_TRACK_WITH_SI,
+          cover: "sooner/cover.png",
+          slug: "sooner",
+          order: 1,
+        },
+        {
+          title: "Later",
+          author: undefined,
+          url: SPOTIFY_TRACK,
+          cover: "later/cover.png",
+          slug: "later",
+          order: 2,
+        },
+      ],
+    );
+  } finally {
+    await fs.rm(workspace, { recursive: true, force: true });
+  }
+});
+
+test("song workspace rejects a non-kebab entry folder", async () => {
+  const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "songs-"));
+  try {
+    await writeEntry(
+      workspace,
+      "Not_A_Slug",
+      `title: Bad\nurl: ${SPOTIFY_TRACK}\ncover: ./cover.png\n`,
+    );
+
+    await assert.rejects(
+      () => loadSongCardWorkspace(workspace, parseFrontMatter),
+      /SongCard workspace .* invalid entry folder "Not_A_Slug"/,
+    );
+  } finally {
+    await fs.rm(workspace, { recursive: true, force: true });
+  }
+});
+
+test("song workspace rejects a missing required field", async () => {
+  const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "songs-"));
+  try {
+    await writeEntry(workspace, "again", `url: ${SPOTIFY_TRACK}\ncover: ./cover.png\n`);
+
+    await assert.rejects(
+      () => loadSongCardWorkspace(workspace, parseFrontMatter),
+      /SongCard .*\/again: "title" is required/,
+    );
+  } finally {
+    await fs.rm(workspace, { recursive: true, force: true });
+  }
+});
+
+test("song workspace rejects a non-Spotify-track url", async () => {
+  const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "songs-"));
+  try {
+    await writeEntry(
+      workspace,
+      "again",
+      "title: Again\nurl: https://open.spotify.com/album/abc\ncover: ./cover.png\n",
+    );
+
+    await assert.rejects(
+      () => loadSongCardWorkspace(workspace, parseFrontMatter),
+      /SongCard .*\/again: "url" must be a Spotify track URL/,
+    );
+  } finally {
+    await fs.rm(workspace, { recursive: true, force: true });
+  }
+});
+
+test("song workspace rejects a missing cover file", async () => {
+  const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "songs-"));
+  try {
+    await writeEntry(
+      workspace,
+      "again",
+      `title: Again\nurl: ${SPOTIFY_TRACK}\ncover: ./cover.png\n`,
+      false,
+    );
+
+    await assert.rejects(
+      () => loadSongCardWorkspace(workspace, parseFrontMatter),
+      /SongCard .*\/again: "cover" file not found/,
+    );
+  } finally {
+    await fs.rm(workspace, { recursive: true, force: true });
+  }
+});
+
+test("song workspace single entry returns title slug and cover absolute path", async () => {
+  const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "songs-"));
+  try {
+    await writeEntry(
+      workspace,
+      "again",
+      `title: Again\nauthor: Masaru Yokoyama\nurl: ${SPOTIFY_TRACK_WITH_SI}\ncover: ./cover.png\n`,
+    );
+
+    const loaded = await loadSongCardEntry(workspace, "again", parseFrontMatter);
+
+    assert.equal(loaded.title, "Again");
+    assert.equal(loaded.slug, "again");
+    assert.equal(loaded.coverAbsolutePath, path.join(workspace, "again", "cover.png"));
+  } finally {
+    await fs.rm(workspace, { recursive: true, force: true });
+  }
 });

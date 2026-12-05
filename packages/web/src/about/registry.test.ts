@@ -85,6 +85,97 @@ test("tv-series ref resolves to the collection anchor and cover", async () => {
   });
 });
 
+test("songs ref resolves to the collection anchor and cover", async () => {
+  const tempContents = await fs.mkdtemp(path.join(os.tmpdir(), "about-songs-"));
+  try {
+    const entryDir = path.join(tempContents, "pages/songs/again");
+    await fs.mkdir(entryDir, { recursive: true });
+    await fs.writeFile(
+      path.join(entryDir, "index.yml"),
+      "title: Again\nauthor: Masaru Yokoyama\nurl: https://open.spotify.com/track/2ZDodeVIhFnNg6uXkrLfnj?si=3474c1f579064444\ncover: ./cover.png\n",
+      "utf8",
+    );
+    await fs.writeFile(path.join(entryDir, "cover.png"), PNG_1X1);
+
+    const resolved = await resolveAboutRef("songs/again", ctx({ contentsRoot: tempContents }));
+    assert.equal(resolved.label, "Again");
+    assert.equal(resolved.href, "/pages/songs#again");
+    assert.equal(resolved.imageAbsolutePath, path.join(entryDir, "cover.png"));
+    await fs.access(resolved.imageAbsolutePath!);
+  } finally {
+    await fs.rm(tempContents, { recursive: true, force: true });
+  }
+});
+
+test("songs missing entry fails with the whisper index path and ref", async () => {
+  const tempContents = await fs.mkdtemp(path.join(os.tmpdir(), "about-songs-"));
+  const ref = "songs/again";
+  try {
+    await assert.rejects(
+      () => resolveAboutRef(ref, ctx({ contentsRoot: tempContents })),
+      (error: unknown) => {
+        assertRefError(error, ref);
+        assert.doesNotMatch(error.message, /no about kind claimed/);
+        return true;
+      },
+    );
+  } finally {
+    await fs.rm(tempContents, { recursive: true, force: true });
+  }
+});
+
+test("songs illegal slug is not claimed and fails with the whisper index path and ref", async () => {
+  const tempContents = await fs.mkdtemp(path.join(os.tmpdir(), "about-songs-"));
+  const ref = "songs/Not_A_Slug";
+  try {
+    const entryDir = path.join(tempContents, "pages/songs/Not_A_Slug");
+    await fs.mkdir(entryDir, { recursive: true });
+    await fs.writeFile(
+      path.join(entryDir, "index.yml"),
+      "title: Bad\nurl: https://open.spotify.com/track/2ZDodeVIhFnNg6uXkrLfnj\ncover: ./cover.png\n",
+      "utf8",
+    );
+    await fs.writeFile(path.join(entryDir, "cover.png"), PNG_1X1);
+
+    await assert.rejects(
+      () => resolveAboutRef(ref, ctx({ contentsRoot: tempContents })),
+      (error: unknown) => {
+        assertRefError(error, ref);
+        assert.match(error.message, /no about kind claimed/);
+        return true;
+      },
+    );
+  } finally {
+    await fs.rm(tempContents, { recursive: true, force: true });
+  }
+});
+
+test("songs bad index fails with the whisper index path and ref", async () => {
+  const tempContents = await fs.mkdtemp(path.join(os.tmpdir(), "about-songs-"));
+  const ref = "songs/again";
+  try {
+    const entryDir = path.join(tempContents, "pages/songs/again");
+    await fs.mkdir(entryDir, { recursive: true });
+    await fs.writeFile(
+      path.join(entryDir, "index.yml"),
+      "title: Again\nurl: https://open.spotify.com/album/not-a-track\ncover: ./cover.png\n",
+      "utf8",
+    );
+    await fs.writeFile(path.join(entryDir, "cover.png"), PNG_1X1);
+
+    await assert.rejects(
+      () => resolveAboutRef(ref, ctx({ contentsRoot: tempContents })),
+      (error: unknown) => {
+        assertRefError(error, ref);
+        assert.doesNotMatch(error.message, /no about kind claimed/);
+        return true;
+      },
+    );
+  } finally {
+    await fs.rm(tempContents, { recursive: true, force: true });
+  }
+});
+
 test("image-gallery ref resolves to the stamp anchor and image-0", async () => {
   await assertResolved("image-gallery/20261126-180000", {
     label: "Portrait · Dusk",
@@ -195,7 +286,7 @@ test("registry source does not parse ids by kind name", async () => {
     fileURLToPath(new URL("./registry.ts", import.meta.url)),
     "utf8",
   );
-  for (const kindName of ["anime", "tv-series", "image-gallery", "games", "home"]) {
+  for (const kindName of ["anime", "tv-series", "image-gallery", "games", "songs", "home"]) {
     assert.equal(source.includes(kindName), false, kindName);
   }
 });

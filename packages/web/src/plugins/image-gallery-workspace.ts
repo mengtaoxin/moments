@@ -9,5 +9,6 @@ export {
   loadGameCardWorkspace,
   loadTvAnimeCardWorkspace,
   loadTvSeriesCardWorkspace,
+  loadSongCardWorkspace,
   loadWhisperCardWorkspace,
 } from "./gallery-workspace";

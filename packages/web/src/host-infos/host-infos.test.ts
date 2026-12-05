@@ -119,7 +119,7 @@ test("catalog rejects a broken host-infos index", async () => {
   }
 });
 
-test("site catalog maps IMDb, Steam, and Nintendo", async () => {
+test("site catalog maps IMDb, Steam, Nintendo, and Spotify", async () => {
   const infos = await loadHostInfos(hostInfosDirectory);
   const byHost = new Map(infos.map((info) => [info.host, info]));
 
@@ -127,6 +127,8 @@ test("site catalog maps IMDb, Steam, and Nintendo", async () => {
   assert.equal(path.basename(byHost.get("steampowered.com")?.iconPath ?? ""), "steam.png");
   assert.equal(path.basename(byHost.get("steamcommunity.com")?.iconPath ?? ""), "steam.png");
   assert.equal(path.basename(byHost.get("nintendo.com")?.iconPath ?? ""), "nintendo.png");
+  assert.equal(path.basename(byHost.get("open.spotify.com")?.iconPath ?? ""), "spotify.png");
+  assert.equal(path.basename(byHost.get("spotify.com")?.iconPath ?? ""), "spotify.png");
 
   const breathOfTheWild = matchHostInfo(
     "https://www.nintendo.com/us/store/products/the-legend-of-zelda-breath-of-the-wild-switch/",
@@ -134,6 +136,13 @@ test("site catalog maps IMDb, Steam, and Nintendo", async () => {
   );
   assert.equal(breathOfTheWild?.host, "nintendo.com");
   assert.equal(path.basename(breathOfTheWild?.iconPath ?? ""), "nintendo.png");
+
+  const spotifyTrack = matchHostInfo(
+    "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT?si=example",
+    infos,
+  );
+  assert.equal(spotifyTrack?.host, "open.spotify.com");
+  assert.equal(path.basename(spotifyTrack?.iconPath ?? ""), "spotify.png");
 
   assert.equal(hostInfosDirectory, path.join(repoRoot, "packages/contents/host-infos"));
 });

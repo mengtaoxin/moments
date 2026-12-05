@@ -5,6 +5,7 @@ import type {
   GalleryProps,
   GameCardEntry,
   ImageCardEntry,
+  SongCardEntry,
   TvAnimeCardEntry,
   TvSeriesCardEntry,
   WhisperCardEntry,
@@ -49,7 +50,7 @@ function galleryEntryKey(entry: GalleryEntry): string {
   if (isWhisperCardEntry(entry)) {
     return entry.anchorId ?? entry.date;
   }
-  const link = entry as GameCardEntry | TvAnimeCardEntry | TvSeriesCardEntry;
+  const link = entry as GameCardEntry | TvAnimeCardEntry | TvSeriesCardEntry | SongCardEntry;
   return `${link.title}:${link.url}`;
 }
 

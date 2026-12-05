@@ -5,6 +5,7 @@ import { parseMarkdownFile } from "@docusaurus/utils";
 import type {
   GameCardEntry,
   GalleryEntryImage,
+  SongCardEntry,
   TvAnimeCardEntry,
   TvSeriesCardEntry,
 } from "@moments/shared";
@@ -27,6 +28,7 @@ export type GalleryCardKind =
   | "GameCard"
   | "TvAnimeCard"
   | "TvSeriesCard"
+  | "SongCard"
   | "WhisperCard";
 
 export type ParsedGalleryIndex = {
@@ -884,6 +886,202 @@ export async function loadGameCardWorkspace(
   return loadCoverLinkCardWorkspace("GameCard", workspacePath, parseFrontMatter);
 }
 
+/** Spotify open track URL: `https://open.spotify.com/track/<id>` with optional query. */
+const SPOTIFY_TRACK_PATH_RE = /^\/track\/([A-Za-z0-9]+)$/;
+
+function parseSpotifyTrackUrl(raw: string, label: string): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(raw);
+  } catch (error) {
+    throw new Error(
+      `${label}: "url" must be a Spotify track URL ` +
+        `(https://open.spotify.com/track/<id>, got ${JSON.stringify(raw)}).`,
+      { cause: error },
+    );
+  }
+  if (
+    parsed.protocol !== "https:" ||
+    parsed.hostname !== "open.spotify.com" ||
+    !SPOTIFY_TRACK_PATH_RE.test(parsed.pathname)
+  ) {
+    throw new Error(
+      `${label}: "url" must be a Spotify track URL ` +
+        `(https://open.spotify.com/track/<id>, got ${JSON.stringify(raw)}).`,
+    );
+  }
+  return raw;
+}
+
+function parseOptionalAuthor(raw: unknown, label: string): string | undefined {
+  if (raw === undefined || raw === null) {
+    return undefined;
+  }
+  if (typeof raw !== "string" || raw.trim() === "") {
+    throw new Error(`${label}: "author" must be a non-empty string when present.`);
+  }
+  return raw.trim();
+}
+
+type LoadedSongCardEntry = Omit<SongCardEntry, "slug" | "hostIcon" | "linkLabel"> & {
+  folderName: string;
+  dateMs: number | null;
+};
+
+async function loadSongCardFolderEntry(
+  workspacePath: string,
+  folderName: string,
+  parseFrontMatter: ParseFrontMatter,
+): Promise<LoadedSongCardEntry> {
+  const relativeEntry = path.posix.join(path.basename(workspacePath), folderName);
+  const label = `SongCard ${relativeEntry}`;
+  const entryDir = path.join(workspacePath, folderName);
+
+  if (!SLUG_FOLDER_RE.test(folderName)) {
+    throw new Error(
+      `SongCard workspace ${workspacePath}: invalid entry folder "${folderName}" ` +
+        `(expected lowercase kebab slug, e.g. again).`,
+    );
+  }
+
+  const { indexPath, indexName } = await findUniqueGalleryIndex(entryDir, label);
+  const parsed = await parseGalleryIndex(indexPath, indexName, parseFrontMatter, label);
+
+  const title = parseRequiredString(parsed.data.title, "title", label);
+  const url = parseSpotifyTrackUrl(parseRequiredString(parsed.data.url, "url", label), label);
+  const coverRelative = parseRequiredString(parsed.data.cover, "cover", label);
+  const author = parseOptionalAuthor(parsed.data.author, label);
+  const order = parseOptionalOrder(parsed.data.order, label);
+
+  let date: string | undefined;
+  let dateMs: number | null = null;
+  if (parsed.data.date !== undefined && parsed.data.date !== null) {
+    const parsedDate = parseDateField(parsed.data.date, label);
+    date = parsedDate.date;
+    dateMs = parsedDate.dateMs;
+  }
+
+  const absoluteCover = await resolveEntryAssetPath(entryDir, coverRelative, "cover", label);
+  const coverExt = path.extname(absoluteCover).slice(1).toLowerCase();
+  if (!RASTER_EXTENSIONS.has(coverExt)) {
+    throw new Error(
+      `${label}: unsupported cover extension ".${coverExt}" ` +
+        `(allowed: ${[...RASTER_EXTENSIONS].join(", ")}).`,
+    );
+  }
+
+  const cover = assetPathRelativeToWorkspace(workspacePath, absoluteCover);
+
+  const entry: LoadedSongCardEntry = {
+    title,
+    url,
+    cover,
+    folderName,
+    dateMs,
+  };
+  if (author !== undefined) {
+    entry.author = author;
+  }
+  if (order !== undefined) {
+    entry.order = order;
+  }
+  if (date !== undefined) {
+    entry.date = date;
+  }
+  return entry;
+}
+
+export type SongCardEntryFile = {
+  title: string;
+  /** Entry folder name. Section id on the songs page. */
+  slug: string;
+  /** Absolute filesystem path of the cover image. */
+  coverAbsolutePath: string;
+};
+
+/**
+ * Load one SongCard entry by slug folder.
+ * `coverAbsolutePath` is absolute so a later step can `require` it.
+ */
+export async function loadSongCardEntry(
+  workspacePath: string,
+  folderName: string,
+  parseFrontMatter: ParseFrontMatter,
+): Promise<SongCardEntryFile> {
+  const absoluteWorkspace = path.resolve(workspacePath);
+  const loaded = await loadSongCardFolderEntry(absoluteWorkspace, folderName, parseFrontMatter);
+  return {
+    title: loaded.title,
+    slug: loaded.folderName,
+    coverAbsolutePath: path.resolve(absoluteWorkspace, loaded.cover),
+  };
+}
+
+function compareSongCardEntries(a: LoadedSongCardEntry, b: LoadedSongCardEntry): number {
+  return compareCoverLinkCardEntries(
+    {
+      title: a.title,
+      url: a.url,
+      cover: a.cover,
+      folderName: a.folderName,
+      dateMs: a.dateMs,
+      order: a.order,
+      date: a.date,
+    },
+    {
+      title: b.title,
+      url: b.url,
+      cover: b.cover,
+      folderName: b.folderName,
+      dateMs: b.dateMs,
+      order: b.order,
+      date: b.date,
+    },
+  );
+}
+
+function toSongCardEntry(loaded: LoadedSongCardEntry): SongCardEntry {
+  const entry: SongCardEntry = {
+    title: loaded.title,
+    url: loaded.url,
+    cover: loaded.cover,
+    slug: loaded.folderName,
+  };
+  if (loaded.author !== undefined) {
+    entry.author = loaded.author;
+  }
+  if (loaded.order !== undefined) {
+    entry.order = loaded.order;
+  }
+  if (loaded.date !== undefined) {
+    entry.date = loaded.date;
+  }
+  return entry;
+}
+
+/**
+ * Discover SongCard entries under a Workspace.
+ * `cover` values are posix paths relative to the workspace root.
+ * `url` must be a Spotify track open URL.
+ * Sort: optional `order` asc, then optional `date` desc, else stable by slug.
+ */
+export async function loadSongCardWorkspace(
+  workspacePath: string,
+  parseFrontMatter: ParseFrontMatter,
+): Promise<SongCardEntry[]> {
+  const absoluteWorkspace = path.resolve(workspacePath);
+  const folderNames = await listGalleryEntryFolders(absoluteWorkspace, "SongCard");
+
+  const loaded = await Promise.all(
+    folderNames.map((folderName) =>
+      loadSongCardFolderEntry(absoluteWorkspace, folderName, parseFrontMatter),
+    ),
+  );
+
+  loaded.sort(compareSongCardEntries);
+  return loaded.map(toSongCardEntry);
+}
+
 /**
  * Discover TvAnimeCard entries under a Workspace.
  * Same slug + title/url/cover contract as GameCard.
@@ -1029,6 +1227,7 @@ export type GalleryWorkspaceEntries = {
   GameCard: GameCardEntry[];
   TvAnimeCard: TvAnimeCardEntry[];
   TvSeriesCard: TvSeriesCardEntry[];
+  SongCard: SongCardEntry[];
   WhisperCard: WhisperCardWorkspaceEntry[];
 };
 
@@ -1059,6 +1258,11 @@ export async function loadGalleryWorkspace<K extends GalleryCardKind>(
       )) as GalleryWorkspaceEntries[K];
     case "TvSeriesCard":
       return (await loadTvSeriesCardWorkspace(
+        workspacePath,
+        parseFrontMatter,
+      )) as GalleryWorkspaceEntries[K];
+    case "SongCard":
+      return (await loadSongCardWorkspace(
         workspacePath,
         parseFrontMatter,
       )) as GalleryWorkspaceEntries[K];

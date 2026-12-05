@@ -8,5 +8,6 @@ export const docsWorkspaceExclude = [
   "games/*/**",
   "anime/*/**",
   "tv-series/*/**",
+  "songs/*/**",
   "whispers/**",
 ] as const;

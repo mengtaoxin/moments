@@ -5,6 +5,7 @@ import { gamesKind } from "./games.ts";
 import { homeKind } from "./home.ts";
 import { imageGalleryKind } from "./image-gallery.ts";
 import { animeKind } from "./anime.ts";
+import { songsKind } from "./songs.ts";
 import { tvSeriesKind } from "./tv-series.ts";
 import { whisperKind } from "./whisper.ts";
 
@@ -13,6 +14,7 @@ export const aboutKinds: readonly AboutKind[] = [
   animeKind,
   tvSeriesKind,
   gamesKind,
+  songsKind,
   imageGalleryKind,
   homeKind,
   blogKind,
