@@ -13,6 +13,12 @@ import {
 import remarkCjkSpacing from "./src/remark/remark-cjk-spacing";
 import remarkGallery from "./src/remark/remark-gallery";
 
+// Docusaurus 3.10.2 still enables Rspack persistent cache through
+// `experiments.cache` unless this env var is set, even when
+// `future.faster.rspackPersistentCache` is false. Rspack 1.7.12 panics the
+// Node process on an inconsistent cache instead of rebuilding.
+process.env.DOCUSAURUS_NO_PERSISTENT_CACHE = "1";
+
 // Local start/build/serve/e2e use "/". GitHub Pages deploy sets BASE_URL=/moments/.
 const baseUrl = process.env.BASE_URL ?? "/";
 const siteSpecs = loadSiteSpecs();
@@ -93,6 +99,9 @@ const config: Config = {
 
   future: {
     v4: true,
+    faster: {
+      rspackPersistentCache: false,
+    },
   },
 
   url: "https://mengtaoxin.github.io",
