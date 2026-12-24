@@ -4,6 +4,7 @@ import type { LoadContext, Plugin } from "@docusaurus/types";
 import { createMDXLoaderItem } from "@docusaurus/mdx-loader";
 import { loadSiteSpecs, resolveHomePagePath } from "@moments/site-specs";
 import remarkCjkSpacing from "../remark/remark-cjk-spacing";
+import remarkGallery from "../remark/remark-gallery";
 
 const PLUGIN_NAME = "homepage-mdx";
 /** Webpack / TS import alias for the site-specs home-page MDX file. */
@@ -29,7 +30,7 @@ export default async function homepagePlugin(context: LoadContext): Promise<Plug
 
   const mdxLoaderItem = await createMDXLoaderItem({
     useCrossCompilerCache: siteConfig.future.faster.mdxCrossCompilerCache,
-    remarkPlugins: [remarkCjkSpacing],
+    remarkPlugins: [remarkCjkSpacing, remarkGallery],
     staticDirs: siteConfig.staticDirectories.map((dir) => path.resolve(siteDir, dir)),
     siteDir,
     isMDXPartial: () => true,
@@ -42,7 +43,8 @@ export default async function homepagePlugin(context: LoadContext): Promise<Plug
     name: PLUGIN_NAME,
 
     getPathsToWatch() {
-      return [homePageFile];
+      const whispersPath = path.resolve(path.dirname(homePageFile), "pages/whispers");
+      return [homePageFile, `${whispersPath}/**/*`];
     },
 
     configureWebpack() {

@@ -61,7 +61,17 @@ test.describe("site smoke", () => {
     await expect(
       page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Whispers" }),
     ).toBeVisible();
-    await expect(page.getByText("Moments by mengtao.")).toBeVisible();
+    await expect(page.getByText("This is a digital garden.")).toBeVisible();
+    await expect(page.getByText("Have a nice day.")).toBeVisible();
+
+    const whispers = page.locator("article").filter({ has: page.locator("time") });
+    await expect(whispers).toHaveCount(3);
+    await expect(page.getByText("感觉现在互联网上")).toBeVisible();
+    await expect(page.getByText("上海的天气")).toBeVisible();
+    await expect(page.getByText("今天又看了一遍四月是你的谎言")).toBeVisible();
+    await expect(page.getByText("Cursor改名成Grok Build了")).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "More whispers" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "More..." })).toHaveCount(0);
   });
 
   test("pages index loads", async ({ page }) => {

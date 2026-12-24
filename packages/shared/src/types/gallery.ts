@@ -214,10 +214,13 @@ export type WhispersPageMetadata = {
  * Author API: `path` (Workspace relative to the MDX page), `card` (component
  * reference), optional `layout`. `entries` is injected at build time; authors
  * should not pass it.
+ *
+ * `itemNums` keeps the first N loaded entries (omit for all).
  */
 export type GalleryProps = {
   path: string;
   card: GalleryCardComponent;
   layout?: GalleryLayout;
+  itemNums?: number;
   entries?: readonly GalleryEntry[];
 };

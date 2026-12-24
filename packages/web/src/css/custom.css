@@ -32,12 +32,50 @@
   --moments-scrollbar-track: transparent;
   --moments-scrollbar-thumb: rgba(23, 23, 23, 0.22);
   --moments-scrollbar-thumb-hover: rgba(23, 23, 23, 0.38);
+
+  /* Prose links: quiet underline at rest; hover thickens and darkens the line. */
+  --moments-prose-link-underline-offset: 0.22em;
+  --moments-prose-link-underline-offset-hover: 0.16em;
+  --moments-prose-link-underline-thickness: from-font;
+  --moments-prose-link-underline-thickness-hover: 0.12em;
+  --moments-prose-link-underline-color: color-mix(in srgb, currentColor 40%, transparent);
 }
 
 .moments-content {
   width: 100%;
   max-width: var(--moments-content-width);
   margin-inline: auto;
+}
+
+/*
+ * Default content hyperlinks. Low :where() specificity so card / about
+ * chrome can keep text-decoration: none.
+ */
+.markdown :where(a[href]:not(.hash-link)) {
+  text-decoration: underline;
+  text-decoration-thickness: var(--moments-prose-link-underline-thickness);
+  text-underline-offset: var(--moments-prose-link-underline-offset);
+  text-decoration-color: var(--moments-prose-link-underline-color);
+  text-decoration-skip-ink: auto;
+  transition:
+    color var(--ifm-transition-fast) var(--ifm-transition-timing-default),
+    text-decoration-color var(--ifm-transition-fast) var(--ifm-transition-timing-default),
+    text-decoration-thickness var(--ifm-transition-fast) var(--ifm-transition-timing-default),
+    text-underline-offset var(--ifm-transition-fast) var(--ifm-transition-timing-default);
+}
+
+.markdown :where(a[href]:not(.hash-link)):hover,
+.markdown :where(a[href]:not(.hash-link)):focus-visible {
+  text-decoration: underline;
+  text-decoration-thickness: var(--moments-prose-link-underline-thickness-hover);
+  text-underline-offset: var(--moments-prose-link-underline-offset-hover);
+  text-decoration-color: currentColor;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .markdown :where(a[href]:not(.hash-link)) {
+    transition: none;
+  }
 }
 
 .navbar__link {

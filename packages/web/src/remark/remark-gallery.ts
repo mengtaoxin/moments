@@ -33,6 +33,7 @@ import {
   type GalleryWorkspaceEntries,
   type ImageCardWorkspaceEntry,
 } from "../plugins/gallery-workspace";
+import { parseItemNums, takeFirstItems } from "./gallery-item-props";
 import { whisperCardEntriesToEstree } from "./whisper-card-estree";
 
 type GalleryJsxNode = MdxJsxFlowElement | MdxJsxTextElement;
@@ -84,6 +85,63 @@ function getStringAttribute(node: GalleryJsxNode, name: string): string | undefi
     }
   }
   return undefined;
+}
+
+function findAttribute(node: GalleryJsxNode, name: string): MdxJsxAttribute | undefined {
+  for (const attribute of node.attributes) {
+    if (attribute.type === "mdxJsxAttribute" && attribute.name === name) {
+      return attribute;
+    }
+  }
+  return undefined;
+}
+
+function literalFromExpression(expression: Expression): unknown {
+  if (expression.type === "Literal") {
+    return expression.value;
+  }
+  if (
+    expression.type === "UnaryExpression" &&
+    expression.operator === "-" &&
+    expression.argument.type === "Literal" &&
+    typeof expression.argument.value === "number"
+  ) {
+    return -expression.argument.value;
+  }
+  return undefined;
+}
+
+function readAuthorValue(
+  node: GalleryJsxNode,
+  name: string,
+  mdxFilePath: string,
+): { present: boolean; value: unknown } {
+  const attribute = findAttribute(node, name);
+  if (attribute === undefined) {
+    return { present: false, value: undefined };
+  }
+  if (attribute.value === null || attribute.value === undefined) {
+    return { present: true, value: null };
+  }
+  if (typeof attribute.value === "string") {
+    return { present: true, value: attribute.value };
+  }
+  if (
+    attribute.value &&
+    typeof attribute.value === "object" &&
+    attribute.value.type === "mdxJsxAttributeValueExpression" &&
+    attribute.value.data?.estree
+  ) {
+    const statement = attribute.value.data.estree.body[0];
+    if (statement?.type === "ExpressionStatement") {
+      const literal = literalFromExpression(statement.expression);
+      if (literal === undefined && statement.expression.type !== "Literal") {
+        throw new Error(`Gallery in ${mdxFilePath}: "${name}" must be a literal value.`);
+      }
+      return { present: true, value: literal };
+    }
+  }
+  throw new Error(`Gallery in ${mdxFilePath}: "${name}" must be a literal value.`);
 }
 
 /**
@@ -406,7 +464,8 @@ async function injectEntriesAttribute(
  * Build-time: resolve `<Gallery path="..." card={Name} layout? />` relative to
  * the MDX file, load/validate the Workspace via the card-kind loader, and inject
  * packable `entries` (asset `require`s; Markdown/MDX bodies as
- * `require(index).default` components).
+ * `require(index).default` components). `itemNums` injects only the first N
+ * loaded entries.
  */
 const remarkGallery: Plugin<[], Root> = function remarkGallery(): Transformer<Root> {
   return async (root, vfile) => {
@@ -443,6 +502,11 @@ const remarkGallery: Plugin<[], Root> = function remarkGallery(): Transformer<Ro
 
         const cardName = getCardIdentifier(node, mdxFilePath);
         const cardKind = parseCardKind(cardName, mdxFilePath);
+        const itemNumsAttr = readAuthorValue(node, "itemNums", mdxFilePath);
+        const itemNums = parseItemNums(
+          itemNumsAttr.present ? itemNumsAttr.value : undefined,
+          mdxFilePath,
+        );
 
         const workspacePath = path.resolve(path.dirname(mdxFilePath), galleryPath);
         if (cardKind === "WhisperCard") {
@@ -451,18 +515,21 @@ const remarkGallery: Plugin<[], Root> = function remarkGallery(): Transformer<Ro
             contentsRoot: contentsRootForWhisperWorkspace(workspacePath),
             parseFrontMatter,
           });
+          const sliced = itemNums === undefined ? resolved : takeFirstItems(resolved, itemNums);
           setEntriesAttribute(
             node,
-            whisperCardEntriesToEstree(resolved, mdxFilePath, workspacePath, imageLoaderPrefix),
+            whisperCardEntriesToEstree(sliced, mdxFilePath, workspacePath, imageLoaderPrefix),
           );
           return;
         }
 
         const entries = await loadGalleryWorkspace(workspacePath, cardKind, parseFrontMatter);
+        const sliced =
+          itemNums === undefined ? entries : (entries.slice(0, itemNums) as typeof entries);
         await injectEntriesAttribute(
           node,
           cardKind,
-          entries,
+          sliced,
           mdxFilePath,
           workspacePath,
           imageLoaderPrefix,
