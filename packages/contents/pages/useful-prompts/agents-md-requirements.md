@@ -32,6 +32,10 @@ In **When you need to**, add only executable triggers: failed/lost run → `evol
 
 Do not paste `templates/AGENTS.evolving.md` wholesale or dump `evolving explain contract` into `AGENTS.md`. Progressive `explain` is the detail surface; `AGENTS.md` only pins the protocol.
 
+## When this repo has a browser environment
+
+If the current project has a browser environment, add this to **Core rules**: prefer automated tests (for example unit tests or E2E tests) over opening the browser to inspect the page, so that functional correctness is guaranteed.
+
 ## Constraints
 
 - Under 70 lines and under 2000 characters.
