@@ -61,6 +61,10 @@ test.describe("site smoke", () => {
     await expect(
       page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Whispers" }),
     ).toBeVisible();
+    const whispersHeading = page.getByRole("heading", { name: "Whispers", level: 2 });
+    const aboutHeading = page.getByRole("heading", { name: "About this site", level: 2 });
+    await expect(whispersHeading).toBeVisible();
+    await expect(aboutHeading).toBeVisible();
     await expect(page.getByText("This is a digital garden.")).toBeVisible();
     await expect(page.getByText("Have a nice day.")).toBeVisible();
 
@@ -72,6 +76,21 @@ test.describe("site smoke", () => {
     await expect(page.getByText("Cursor改名成Grok Build了")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "More whispers" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "More..." })).toHaveCount(0);
+    await expect(page.locator("main hr")).toHaveCount(0);
+
+    const whispersHeadingBox = await whispersHeading.boundingBox();
+    const firstWhisperBox = await whispers.first().boundingBox();
+    const lastWhisperBox = await whispers.last().boundingBox();
+    const aboutHeadingBox = await aboutHeading.boundingBox();
+    const introBox = await page.getByText("This is a digital garden.").boundingBox();
+    expect(whispersHeadingBox).not.toBeNull();
+    expect(firstWhisperBox).not.toBeNull();
+    expect(lastWhisperBox).not.toBeNull();
+    expect(aboutHeadingBox).not.toBeNull();
+    expect(introBox).not.toBeNull();
+    expect(whispersHeadingBox!.y).toBeLessThan(firstWhisperBox!.y);
+    expect(lastWhisperBox!.y + lastWhisperBox!.height).toBeLessThan(aboutHeadingBox!.y);
+    expect(aboutHeadingBox!.y).toBeLessThan(introBox!.y);
   });
 
   test("pages index loads", async ({ page }) => {
