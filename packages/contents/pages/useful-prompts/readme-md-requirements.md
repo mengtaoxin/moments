@@ -1,6 +1,6 @@
 ---
-title: README.md requirements
-sidebar_position: 7
+title: Minimum README.md
+sidebar_position: 5
 ---
 
 Write or revise the `README.md` at the root of the current repo. It is for someone seeing this project for the first time. Their only job here is to learn what the project is for—nothing more.
