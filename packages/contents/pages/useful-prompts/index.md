@@ -10,7 +10,7 @@ hide_table_of_contents: true
 - [Check plugins, MCPs, and skills](./check-plugins-mcps-and-skills.md)
 - [Install skills](./install-skills.md)
 - [Local Scratch Commit](./local-scratch-commit.md)
-- [Minimum README.md](./minimum-readme-md.md)
+- [Minimum README.md](./readme-md-requirements.md)
 - [Optimize docs](./optimize-docs.md)
 - [Optimize tests](./optimize-tests.md)
 - [Suggest refactors](./suggest-refactors.md)
