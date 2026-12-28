@@ -1,5 +1,5 @@
 ---
-title: README.md requirements
+title: Minimum README.md
 sidebar_position: 7
 ---
 

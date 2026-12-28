@@ -12,6 +12,6 @@ hide_table_of_contents: true
 - [Local Scratch Commit](./local-scratch-commit.md)
 - [Optimize docs](./optimize-docs.md)
 - [Optimize tests](./optimize-tests.md)
-- [README.md requirements](./readme-md-requirements.md)
+- [Minimum README.md](./minimum-readme-md.md)
 - [Suggest refactors](./suggest-refactors.md)
 - [Upgrade dependencies](./upgrade-dependencies.md)
